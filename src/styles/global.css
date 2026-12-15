@@ -271,19 +271,19 @@ a.card:hover {
   flex: none;
   background: var(--cat);
 }
-.cat[data-cat='mathematics'] {
+[data-cat='mathematics'] {
   --cat: var(--accent);
 }
-.cat[data-cat='programming'] {
+[data-cat='programming'] {
   --cat: #0e7490;
 }
-.cat[data-cat='economics'] {
+[data-cat='economics'] {
   --cat: #b45309;
 }
-:root[data-theme='dark'] .cat[data-cat='programming'] {
+:root[data-theme='dark'] [data-cat='programming'] {
   --cat: #22d3ee;
 }
-:root[data-theme='dark'] .cat[data-cat='economics'] {
+:root[data-theme='dark'] [data-cat='economics'] {
   --cat: #f59e0b;
 }
 
