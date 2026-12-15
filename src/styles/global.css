@@ -8,7 +8,7 @@
   --border-strong: #d4c4f7;
   --text: #1f1638;
   --text-muted: #5d5280;
-  --text-faint: #8b81ab;
+  --text-faint: #6e6492;
   --accent: #7c3aed;
   --accent-strong: #6d28d9;
   --accent-soft: rgba(124, 58, 237, 0.08);
@@ -17,7 +17,7 @@
   --glow-2: rgba(240, 171, 252, 0.18);
   --banner: linear-gradient(135deg, #efe7ff 0%, #ddcbff 45%, #f5d0fe 100%);
   --banner-grid: rgba(124, 58, 237, 0.08);
-  --code-bg: #faf7ff;
+  --code-bg: #ffffff;
   --ill-a: #7c3aed;
   --ill-b: #06b6d4;
   --ill-c: #d946ef;
@@ -32,8 +32,8 @@
   --radius: 14px;
   --radius-lg: 22px;
   --shadow: 0 12px 36px -18px rgba(109, 40, 217, 0.35);
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
   --max: 1080px;
 }
 
@@ -46,7 +46,7 @@
   --border-strong: #463a78;
   --text: #ece8f8;
   --text-muted: #a99fc8;
-  --text-faint: #7a6fa0;
+  --text-faint: #8f85b5;
   --accent: #b17cff;
   --accent-strong: #9147ff;
   --accent-soft: rgba(145, 71, 255, 0.14);
@@ -123,6 +123,17 @@ a:hover {
   max-width: var(--max);
   margin-inline: auto;
   padding-inline: 20px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .skip-link {
@@ -531,6 +542,37 @@ a.tag:hover {
   overflow-x: auto;
   overflow-y: hidden;
   padding: 0.2em 0;
+}
+
+/* Scroll cue: a soft shadow appears on the side(s) where a wide formula, code block or table has more content.
+   The "local" covers move with the content and hide the "scroll" shadows once an edge is reached. */
+.prose pre,
+.prose .katex-display,
+.prose table {
+  --cue-bg: var(--bg);
+  background-image:
+    linear-gradient(to right, var(--cue-bg) 30%, transparent),
+    linear-gradient(to left, var(--cue-bg) 30%, transparent),
+    radial-gradient(farthest-side at 0 50%, rgba(60, 20, 120, 0.22), transparent),
+    radial-gradient(farthest-side at 100% 50%, rgba(60, 20, 120, 0.22), transparent);
+  background-position: left center, right center, left center, right center;
+  background-repeat: no-repeat;
+  background-size: 40px 100%, 40px 100%, 14px 100%, 14px 100%;
+  background-attachment: local, local, scroll, scroll;
+}
+
+.prose pre {
+  --cue-bg: var(--code-bg);
+}
+
+:root[data-theme='dark'] .prose pre,
+:root[data-theme='dark'] .prose .katex-display,
+:root[data-theme='dark'] .prose table {
+  background-image:
+    linear-gradient(to right, var(--cue-bg) 30%, transparent),
+    linear-gradient(to left, var(--cue-bg) 30%, transparent),
+    radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.6), transparent),
+    radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.6), transparent);
 }
 
 /* ---------- Illustrations (see src/lib/illustrations.mjs) ---------- */

@@ -16,8 +16,8 @@ const isActive = (href: string) => current.startsWith(url(href));
 
 <header class="site-header">
   <div class="container bar">
-    <a href={url('/')} class="logo" aria-label={`${site.name} — home`}>
-      <span class="logo-mark">dz</span>
+    <a href={url('/')} class="logo">
+      <span class="logo-mark" aria-hidden="true">dz</span>
       <span class="logo-name">{site.name}</span>
     </a>
     <nav aria-label="Main">
@@ -147,12 +147,42 @@ const isActive = (href: string) => current.startsWith(url(href));
     text-decoration: none;
   }
   @media (max-width: 640px) {
+    /* One row on phones: name stays for screen readers, GitHub moves to the footer's links. */
+    .bar {
+      flex-wrap: nowrap;
+      gap: 8px;
+      min-height: 56px;
+    }
     .logo-name {
-      display: none;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+    nav ul {
+      flex-wrap: nowrap;
+      gap: 0;
+      align-items: center;
     }
     nav a {
-      padding: 6px 9px;
-      font-size: 0.9rem;
+      padding: 6px 8px;
+      font-size: 0.875rem;
+    }
+    li:has(> .gh) {
+      display: none;
+    }
+    .theme-toggle {
+      width: 34px;
+      height: 34px;
+      margin-left: 2px;
+    }
+  }
+  @media (max-width: 359px) {
+    nav a {
+      padding: 6px 5px;
+      font-size: 0.82rem;
     }
   }
 </style>
