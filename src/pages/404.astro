@@ -1,12 +1,146 @@
 ---
 import Base from '../layouts/Base.astro';
-import { url } from '../lib/posts';
+import Mark from '../components/Mark.astro';
+import { categoryOf, formatDate, getPosts, postUrl, readingTime, url } from '../lib/posts';
+import { langInfo } from '../i18n';
+
+const latest = (await getPosts('articles')).slice(0, 3);
 ---
 
-<Base title="Not found">
-  <div class="container">
-    <h1 class="page-title"><span class="grad-text">404</span></h1>
-    <p class="page-intro">This page doesn't exist, or it moved.</p>
-    <a class="btn btn-primary" href={url('/')}>Back home</a>
+<Base title="Not found" noindex>
+  <div class="container nf">
+    <div class="text">
+      <p class="code">Error 404</p>
+      <h1>This page doesn't exist, or it moved.</h1>
+      <p class="line">The link may be old, or the address mistyped. The writing is still here.</p>
+      <p class="actions">
+        <a class="btn btn-primary" href={url('/')}>Back home</a>
+        <a class="btn" href={url('/articles/')}>All articles <span class="arrow" aria-hidden="true">→</span></a>
+      </p>
+    </div>
+
+    <div class="side">
+      <div class="mark" aria-hidden="true">
+        <Mark size={120} />
+        <span class="q">?</span>
+      </div>
+      <h2 class="section-label">Maybe you were looking for</h2>
+      <ul>
+        {
+          latest.map((p) => (
+            <li>
+              <a href={postUrl(p)} lang={p.lang}>
+                <span class="meta-line">
+                  <span class="cat" data-cat={p.data.category}>
+                    {categoryOf(p)?.title}
+                  </span>
+                  <span>{formatDate(p.data.date, langInfo[p.lang].locale)}</span>
+                  <span>{readingTime(p.body)} min</span>
+                </span>
+                <span class="title">{p.data.title}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
   </div>
 </Base>
+
+<style>
+  .nf {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 64px;
+    align-items: center;
+    padding-block: 56px 24px;
+  }
+  .code {
+    margin: 0 0 12px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  h1 {
+    margin: 0 0 14px;
+    font-size: 44px;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+  }
+  .line {
+    margin: 0 0 24px;
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    color: var(--text-muted);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+  }
+  .mark {
+    position: relative;
+    width: 120px;
+    margin-bottom: 24px;
+  }
+  .q {
+    position: absolute;
+    top: -10px;
+    right: -26px;
+    font-family: var(--font-mono);
+    font-size: 40px;
+    font-weight: 600;
+    color: var(--text-faint);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--border-strong);
+  }
+  li a {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  li a:hover {
+    text-decoration: none;
+  }
+  li a:hover .title {
+    color: var(--accent);
+  }
+  .meta-line {
+    display: flex;
+    flex-wrap: wrap;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-faint);
+  }
+  .meta-line > * + *::before {
+    content: '·';
+    margin: 0 8px;
+  }
+  .title {
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  @media (max-width: 860px) {
+    .nf {
+      grid-template-columns: 1fr;
+      gap: 40px;
+      padding-top: 32px;
+    }
+    h1 {
+      font-size: 32px;
+    }
+  }
+</style>

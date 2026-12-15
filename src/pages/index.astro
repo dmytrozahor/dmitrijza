@@ -8,32 +8,36 @@ import { langInfo } from '../i18n';
 import { categoryOf, categoryUrl, formatDate, getPosts, langBadge, postUrl, readingTime, url, type Post } from '../lib/posts';
 import { websiteLd } from '../lib/seo';
 
+// Laid out to fit one desktop screen (1440×900) with the footer in view.
 const articles = await getPosts('articles');
 const [lead, ...restArticles] = articles;
 const secondary = restArticles.slice(0, 2);
-const blog = (await getPosts('blog')).slice(0, 4);
-const sections = categoryKeys.map((key) => {
-  const inSection = articles.filter((p) => p.data.category === key);
-  return { key, ...categories[key], count: inSection.length, latest: inSection[0] };
-});
-const projects = [...site.projects].sort((a, b) => Number(b.featured) - Number(a.featured)).slice(0, 4);
+const blog = (await getPosts('blog')).slice(0, 3);
+const sections = categoryKeys.map((key) => ({
+  key,
+  ...categories[key],
+  count: articles.filter((p) => p.data.category === key).length,
+}));
+const projects = [...site.projects].sort((a, b) => Number(b.featured) - Number(a.featured)).slice(0, 3);
 const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
 ---
 
 <Base jsonLd={websiteLd(Astro.site)}>
   <div class="container">
-    <!-- Intro strip: who this is, in one line. -->
+    <!-- Profile strip: photo, name and alpaca side by side, as compact as the sections below. -->
     <section class="intro">
-      <img class="avatar" src={url(site.avatar)} alt={`Photo of ${site.name}`} width="56" height="56" />
+      <img class="avatar" src={url(site.avatar)} alt={`Photo of ${site.name}`} width="72" height="72" />
       <div class="intro-text">
         <h1>{site.name}</h1>
         <p class="purpose">{site.tagline}</p>
+        <p class="intro-meta">
+          <span>{site.location}</span>
+          <a href={url('/about/')}>About</a>
+          <a href={url('/rss.xml')}>RSS</a>
+          {site.telegram.url && <a href={site.telegram.url}>Telegram</a>}
+        </p>
       </div>
-      <div class="intro-actions">
-        <a class="btn" href={url('/about/')}>About</a>
-        <a class="btn" href={url('/rss.xml')}>RSS</a>
-      </div>
-      <Mark bare size={96} class="intro-mark" />
+      <Mark bare size={72} class="intro-mark" />
     </section>
 
     <!-- Latest articles: one lead story and two more. -->
@@ -44,7 +48,7 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
           lead && (
             <a class="lead-story" href={postUrl(lead)} lang={lead.lang}>
               {lead.data.cover ? (
-                <Image class="lead-media" src={lead.data.cover} alt="" widths={[640, 1000]} sizes="(max-width: 860px) 100vw, 700px" />
+                <Image class="lead-media" src={lead.data.cover} alt="" widths={[400, 700]} sizes="(max-width: 860px) 100vw, 320px" />
               ) : (
                 lead.data.illustration && (
                   <div class="lead-media lead-ill">
@@ -52,17 +56,19 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
                   </div>
                 )
               )}
-              <p class="card-line">
-                {categoryOf(lead) && (
-                  <span class="cat" data-cat={lead.data.category}>
-                    {categoryOf(lead)!.title}
-                  </span>
-                )}
-                <time datetime={lead.data.date.toISOString()}>{when(lead)}</time>
-                <span>{readingTime(lead.body)} min</span>
-              </p>
-              <h3>{lead.data.title}</h3>
-              <p class="dek">{lead.data.description}</p>
+              <div class="lead-text">
+                <p class="card-line">
+                  {categoryOf(lead) && (
+                    <span class="cat" data-cat={lead.data.category}>
+                      {categoryOf(lead)!.title}
+                    </span>
+                  )}
+                  <time datetime={lead.data.date.toISOString()}>{when(lead)}</time>
+                  <span>{readingTime(lead.body)} min</span>
+                </p>
+                <h3>{lead.data.title}</h3>
+                <p class="dek">{lead.data.description}</p>
+              </div>
             </a>
           )
         }
@@ -79,7 +85,6 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
                   <span>{readingTime(p.body)} min</span>
                 </p>
                 <h3>{p.data.title}</h3>
-                <p class="dek">{p.data.description}</p>
               </a>
             ))
           }
@@ -90,36 +95,26 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
       </div>
     </section>
 
-    <!-- Sections: the three subjects, each with its newest piece. -->
-    <section class="section" aria-labelledby="sections-label">
-      <h2 class="section-label" id="sections-label">Sections</h2>
-      <div class="sections">
-        {
-          sections.map((s) => (
-            <a class="card section-card" href={categoryUrl(s.key)} data-cat={s.key}>
-              <p class="card-line">
-                <span class="cat" data-cat={s.key}>
-                  {s.title}
-                </span>
-                <span>
-                  {s.count} {s.count === 1 ? 'article' : 'articles'}
-                </span>
-              </p>
-              <p class="section-desc">{s.description}</p>
-              {s.latest && (
-                <p class="section-latest">
-                  <span class="latest-label">Latest</span>
-                  {s.latest.data.title}
-                </p>
-              )}
-            </a>
-          ))
-        }
-      </div>
-    </section>
-
-    <!-- Bottom: the blog and the projects side by side. -->
+    <!-- Bottom: sections, the blog and the projects in three columns. -->
     <div class="bottom">
+      <section aria-labelledby="sections-label">
+        <h2 class="section-label" id="sections-label">Sections</h2>
+        <ul class="list">
+          {
+            sections.map((s) => (
+              <li>
+                <a class="sec-row" href={categoryUrl(s.key)}>
+                  <span class="list-name cat" data-cat={s.key}>
+                    {s.title}
+                  </span>
+                  <span class="count">{s.count}</span>
+                  <span class="list-desc">{s.subtitle}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
       <section aria-labelledby="blog-label">
         <h2 class="section-label" id="blog-label">From the blog</h2>
         <ul class="list">
@@ -128,7 +123,7 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
               <li>
                 <a href={postUrl(p)} lang={p.lang}>
                   <time datetime={p.data.date.toISOString()}>{when(p)}</time>
-                  <span class="list-title">
+                  <span class="list-name">
                     {p.data.title}
                     {langBadge(p) && <span class="lang-badge">{langBadge(p)}</span>}
                   </span>
@@ -165,24 +160,27 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
 
 <style>
   .intro {
-    display: grid;
-    grid-template-columns: 56px minmax(0, 1fr) auto auto;
-    gap: 20px;
+    display: flex;
     align-items: center;
-    padding: 40px 0 32px;
+    gap: 20px;
+    padding: 22px 0 20px;
     border-bottom: 1px solid var(--border);
   }
   .avatar {
-    width: 56px;
-    height: 56px;
+    width: 72px;
+    height: 72px;
+    flex: none;
     border-radius: 50%;
     object-fit: cover;
     border: 1px solid var(--border);
   }
+  .intro-text {
+    min-width: 0;
+  }
   h1 {
     margin: 0;
-    font-size: 1.6rem;
-    line-height: 1.2;
+    font-size: 34px;
+    line-height: 1.1;
     letter-spacing: -0.02em;
   }
   .purpose {
@@ -191,16 +189,31 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
     font-size: 1.12rem;
     color: var(--text-muted);
   }
-  .intro-actions {
+  .intro-meta {
     display: flex;
-    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 16px;
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--text-faint);
+  }
+  .intro-meta a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    font-weight: 600;
   }
   .intro :global(.intro-mark) {
+    flex: none;
+    height: 72px;
+    width: auto;
+    margin-left: 4px;
     color: var(--accent);
   }
 
   .section {
-    margin-block: 56px;
+    margin-block: 22px;
   }
 
   /* Shared mono line: SECTION · DATE · MIN */
@@ -208,7 +221,7 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    margin: 0 0 8px;
+    margin: 0 0 6px;
     font-family: var(--font-mono);
     font-size: 12px;
     text-transform: uppercase;
@@ -226,11 +239,13 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
   .front {
     display: grid;
     grid-template-columns: 2fr 1fr;
-    gap: 0;
   }
   .lead-story {
-    display: block;
-    padding-right: 32px;
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 24px;
+    align-items: center;
+    padding-right: 28px;
     border-right: 1px solid var(--border);
     color: var(--text);
   }
@@ -240,11 +255,10 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
   }
   .lead-story :global(.lead-media) {
     width: 100%;
-    height: 250px;
+    height: 190px;
     object-fit: cover;
     border-radius: var(--radius);
     border: 1px solid var(--border);
-    margin-bottom: 18px;
   }
   .lead-ill {
     display: grid;
@@ -261,8 +275,8 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
     height: 100%;
   }
   .lead-story h3 {
-    margin: 0 0 10px;
-    font-size: 30px;
+    margin: 0 0 8px;
+    font-size: 26px;
     line-height: 1.2;
     letter-spacing: -0.02em;
   }
@@ -281,157 +295,138 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
   .dek {
     margin: 0;
     font-family: var(--font-serif);
+    font-size: 1.05rem;
     color: var(--text-muted);
-  }
-  .lead-story .dek {
-    font-size: 1.12rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
   .side-stories {
     display: flex;
     flex-direction: column;
-    padding-left: 32px;
+    padding-left: 28px;
   }
   .side-story {
     display: block;
-    padding-bottom: 22px;
-    margin-bottom: 22px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
     border-bottom: 1px solid var(--border);
     color: var(--text);
   }
   .side-story h3 {
-    margin: 0 0 6px;
-    font-size: 1.15rem;
+    margin: 0;
+    font-size: 1.08rem;
     line-height: 1.3;
-  }
-  .side-story .dek {
-    font-size: 0.98rem;
   }
   .all-link {
     margin-top: auto;
     font-weight: 600;
   }
 
-  .sections {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
-  }
-  .section-card {
-    display: flex;
-    flex-direction: column;
-    padding: 20px 22px;
-    border-top: 3px solid var(--cat, var(--text-faint));
-  }
-  .section-desc {
-    margin: 0 0 16px;
-    color: var(--text-muted);
-    font-size: 0.95rem;
-    flex: 1;
-  }
-  .section-latest {
-    margin: 0;
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
-    font-weight: 600;
-    line-height: 1.35;
-  }
-  .latest-label {
-    display: block;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 400;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-faint);
-  }
-
   .bottom {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 48px;
-    margin-block: 56px 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 36px;
+    margin-top: 26px;
   }
   .list {
     list-style: none;
-    margin: 0 0 12px;
+    margin: 0 0 8px;
     padding: 0;
   }
   .list li {
     border-bottom: 1px solid var(--border);
   }
   .list a {
-    display: grid;
-    grid-template-columns: 110px minmax(0, 1fr);
-    gap: 12px;
-    align-items: baseline;
-    padding: 12px 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 44px;
+    padding: 6px 0;
     color: var(--text);
   }
   .list a:hover {
     text-decoration: none;
   }
-  .list a:hover .list-title,
   .list a:hover .list-name {
     color: var(--accent);
   }
   .list time {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: 12px;
     color: var(--text-faint);
   }
-  .list-title,
   .list-name {
     font-weight: 600;
+    line-height: 1.35;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
   .list-desc {
     color: var(--text-muted);
-    font-size: 0.95rem;
+    font-size: 0.92rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .sec-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+  }
+  .sec-row .list-desc {
+    grid-column: 1 / -1;
+  }
+  .count {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-faint);
   }
   .more-link {
     font-weight: 600;
   }
 
   @media (max-width: 860px) {
-    .intro {
-      grid-template-columns: 56px minmax(0, 1fr) auto;
-    }
-    .intro-actions {
-      grid-column: 1 / -1;
-      grid-row: 2;
-    }
     .front {
       grid-template-columns: 1fr;
     }
     .lead-story {
-      padding: 0 0 24px;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      padding: 0 0 20px;
       border-right: 0;
       border-bottom: 1px solid var(--border);
     }
     .side-stories {
-      padding: 24px 0 0;
+      padding: 20px 0 0;
     }
-    .sections,
     .bottom {
       grid-template-columns: 1fr;
+      gap: 28px;
     }
-    .bottom {
-      gap: 40px;
+    .list-name,
+    .list-desc {
+      white-space: normal;
     }
   }
   @media (max-width: 560px) {
-    .intro :global(.intro-mark) {
-      height: 64px;
-      width: auto;
+    .intro {
+      gap: 14px;
     }
-    .lead-story :global(.lead-media) {
-      height: 200px;
+    .avatar {
+      width: 56px;
+      height: 56px;
+    }
+    h1 {
+      font-size: 26px;
+    }
+    .intro :global(.intro-mark) {
+      display: none;
     }
     .lead-story h3 {
-      font-size: 24px;
-    }
-    .list a {
-      grid-template-columns: 1fr;
-      gap: 0;
+      font-size: 22px;
     }
   }
 </style>

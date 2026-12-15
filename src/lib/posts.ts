@@ -65,7 +65,7 @@ export function categoryOf(post: Variant) {
 }
 
 /** Articles per page on /articles/ (page 1) and /articles/page/<n>/. */
-export const ARTICLES_PER_PAGE = 7;
+export const ARTICLES_PER_PAGE = 6;
 export const articlePageCount = (total: number) => Math.max(1, Math.ceil(total / ARTICLES_PER_PAGE));
 export const articlePageUrl = (page: number) => (page <= 1 ? '/articles/' : `/articles/page/${page}/`);
 

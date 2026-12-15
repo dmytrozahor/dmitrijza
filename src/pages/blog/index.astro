@@ -114,21 +114,35 @@ const shortDate = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
 
     <aside class="side" aria-label="About this blog">
       <section class="card side-card about">
-        <Mark size={40} />
-        <h2 class="side-title">About this blog</h2>
+        <div class="about-head">
+          <Mark size={36} />
+          <h2 class="side-title">About this blog</h2>
+        </div>
         <p>Personal notes next to the essays: places, music, books and side projects, in English and Ukrainian.</p>
-        <a href={url('/about/')}>More about me <span class="arrow" aria-hidden="true">→</span></a>
+        <ul class="follow">
+          <li><a href={url('/rss.xml')}>RSS feed</a></li>
+          {
+            site.telegram.url && (
+              <li>
+                <a href={site.telegram.url}>Telegram</a>
+                <span class="meta">{[site.telegram.channel, site.telegram.note].filter(Boolean).join(' · ')}</span>
+              </li>
+            )
+          }
+          <li><a href={url('/about/')}>More about me <span class="arrow" aria-hidden="true">→</span></a></li>
+        </ul>
       </section>
 
       {
         topTags.length > 0 && (
           <section class="side-block">
             <h2 class="section-label">Topics</h2>
-            <ul class="topic-list">
+            <ul class="topic-chips">
               {topTags.map(([tag, n]) => (
                 <li>
-                  <a href={url(`/tags/${slugifyTag(tag)}/`)}>#{tag}</a>
-                  <span>{n}</span>
+                  <a class="tag" href={url(`/tags/${slugifyTag(tag)}/`)}>
+                    #{tag} <span>{n}</span>
+                  </a>
                 </li>
               ))}
             </ul>
@@ -138,23 +152,6 @@ const shortDate = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
           </section>
         )
       }
-
-      <section class="side-block">
-        <h2 class="section-label">Follow</h2>
-        <ul class="follow">
-          <li>
-            <a href={url('/rss.xml')}>RSS feed</a>
-          </li>
-          {
-            site.telegram.url && (
-              <li>
-                <a href={site.telegram.url}>Telegram channel</a>
-                <span class="meta">{[site.telegram.channel, site.telegram.note].filter(Boolean).join(' · ')}</span>
-              </li>
-            )
-          }
-        </ul>
-      </section>
     </aside>
   </div>
 </Base>
@@ -166,7 +163,7 @@ const shortDate = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
     background-image: radial-gradient(color-mix(in srgb, var(--accent) 14%, transparent) 1px, transparent 1.2px);
     background-size: 18px 18px;
     border-bottom: 1px solid var(--border);
-    padding-block: 48px 40px;
+    padding-block: 20px 16px;
   }
   .band-inner {
     display: flex;
@@ -176,7 +173,7 @@ const shortDate = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
     flex-wrap: wrap;
   }
   .eyebrow {
-    margin: 0 0 10px;
+    margin: 0 0 6px;
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.12em;
@@ -184,13 +181,14 @@ const shortDate = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
     color: var(--accent);
   }
   .band .page-title {
-    margin: 0 0 10px;
+    font-size: 2.4rem;
+    margin: 0 0 6px;
   }
   .intro {
     margin: 0;
     max-width: 52ch;
     font-family: var(--font-serif);
-    font-size: 1.15rem;
+    font-size: 1.05rem;
     color: var(--text-muted);
   }
   .stats {
@@ -220,7 +218,7 @@ const shortDate = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
     display: flex;
     flex-wrap: wrap;
     gap: 48px;
-    margin-top: 48px;
+    margin-top: 20px;
     align-items: flex-start;
   }
   .main {
@@ -232,7 +230,7 @@ const shortDate = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
     max-width: 300px;
     display: flex;
     flex-direction: column;
-    gap: 36px;
+    gap: 20px;
   }
 
   /* Latest post: a wide horizontal card. */
@@ -246,13 +244,12 @@ const shortDate = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
   }
   .feature :global(.feature-cover) {
     width: 100%;
-    height: 100%;
-    min-height: 240px;
+    height: 230px;
     object-fit: cover;
     border-right: 1px solid var(--border);
   }
   .feature-body {
-    padding: 26px 28px;
+    padding: 16px 22px;
     display: flex;
     flex-direction: column;
   }
@@ -284,7 +281,11 @@ const shortDate = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
     text-decoration-color: color-mix(in srgb, var(--accent) 50%, transparent);
   }
   .desc {
-    margin: 0 0 18px;
+    margin: 0 0 8px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
     font-family: var(--font-serif);
     font-size: 1.08rem;
     color: var(--text-muted);
@@ -301,10 +302,10 @@ const shortDate = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
 
   /* All posts: compact rows grouped by year. */
   .all {
-    margin-top: 56px;
+    margin-top: 22px;
   }
   .year + .year {
-    margin-top: 28px;
+    margin-top: 10px;
   }
   .year-label {
     margin: 0 0 4px;
@@ -325,7 +326,7 @@ const shortDate = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
     grid-template-columns: 96px 1fr auto;
     gap: 16px;
     align-items: baseline;
-    padding: 14px 0;
+    padding: 7px 0;
     color: var(--text);
   }
   .rows a:hover {
@@ -352,6 +353,9 @@ const shortDate = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
     color: var(--accent);
   }
   .row-desc {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     font-size: 14px;
     color: var(--text-muted);
     white-space: nowrap;
@@ -361,14 +365,14 @@ const shortDate = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
 
   /* Sidebar */
   .side-card {
-    padding: 22px;
+    padding: 16px 18px;
   }
   .side-title {
-    margin: 14px 0 6px;
+    margin: 8px 0 4px;
     font-size: 1rem;
   }
   .about p {
-    margin: 0 0 12px;
+    margin: 0 0 8px;
     font-size: 0.95rem;
     color: var(--text-muted);
   }
@@ -407,7 +411,30 @@ const shortDate = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
     font-weight: 600;
   }
 
-  @media (max-width: 640px) {
+  .about-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .about-head .side-title {
+    margin: 0;
+  }
+  .about .follow {
+    margin: 0;
+    border-top: 1px solid var(--border);
+  }
+  .topic-chips {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 10px;
+    padding: 0;
+  }
+  .topic-chips span {
+    color: var(--text-faint);
+    font-size: 0.8em;
+  }  @media (max-width: 640px) {
     .band {
       padding-block: 32px 28px;
     }
@@ -442,6 +469,7 @@ const shortDate = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
       grid-column: 1 / -1;
     }
     .row-desc {
+      white-space: normal;
       white-space: normal;
     }
   }

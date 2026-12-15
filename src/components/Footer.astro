@@ -3,48 +3,51 @@ import { site } from '../site.config';
 import { url } from '../lib/posts';
 ---
 
+<!-- One compact row, so index pages fit on one screen with the footer in view. -->
 <footer class="site-footer">
   <div class="container inner">
-    <div>
-      <p class="name">{site.name}</p>
-      <p class="line">
+    <p class="who">
+      <span class="name">{site.name}</span>
+      <span class="line">
         {site.role} @ <a href={site.company.url}>{site.company.name}</a> · {site.location}
-      </p>
-    </div>
+      </span>
+    </p>
     <nav class="links" aria-label="Footer">
       <a href={url('/rss.xml')}>RSS</a>
       {site.telegram.url && <a href={site.telegram.url}>Telegram</a>}
       <a href={url('/about/')}>About</a>
+      <span class="copy">© {new Date().getFullYear()}</span>
     </nav>
-  </div>
-  <div class="container fine">
-    <p class="colophon">Set in Source Serif 4 and Inter. Built with Astro.</p>
-    <p class="copy">© {new Date().getFullYear()} {site.name}</p>
   </div>
 </footer>
 
 <style>
   .site-footer {
     border-top: 1px solid var(--border-strong);
-    margin-top: 96px;
-    padding-block: 32px 28px;
+    margin-top: 28px;
+    padding-block: 6px;
   }
   .inner {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
-    gap: 20px;
+    align-items: center;
+    gap: 4px 20px;
     flex-wrap: wrap;
   }
-  .name {
+  .who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 14px;
     margin: 0;
+  }
+  .name {
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.1em;
   }
   .line {
-    margin: 4px 0 0;
     color: var(--text-muted);
     font-size: 0.95rem;
   }
@@ -59,35 +62,22 @@ import { url } from '../lib/posts';
   }
   .links {
     display: flex;
-    gap: 20px;
+    align-items: center;
+    gap: 18px;
     font-size: 0.95rem;
   }
   .links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     color: var(--text-muted);
   }
   .links a:hover {
     color: var(--text);
   }
-  .fine {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-top: 24px;
-    padding-top: 16px;
-    border-top: 1px solid var(--border);
-    color: var(--text-faint);
-  }
-  .fine p {
-    margin: 0;
-  }
-  .colophon {
-    font-family: var(--font-serif);
-    font-style: italic;
-  }
   .copy {
     font-family: var(--font-mono);
     font-size: 0.8rem;
+    color: var(--text-faint);
   }
 </style>
