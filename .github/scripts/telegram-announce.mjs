@@ -163,7 +163,8 @@ async function announce({ text, link, photos }) {
 
   if (photos.length > 1) {
     // An album; the caption sits on the first item and is shown above the photos.
-    const media = photos.map((_, i) => ({ type: 'photo', media: `attach://photo${i}`, ...(i === 0 ? caption : {}) }));
+    // Telegram requires show_caption_above_media to be the same on every item of an album.
+    const media = photos.map((_, i) => ({ type: 'photo', media: `attach://photo${i}`, show_caption_above_media: fits, ...(i === 0 ? caption : {}) }));
     console.log(`  album of ${photos.length}; ${fits ? `caption above the photos, ${text.length} chars` : 'text sent first as its own message'}`);
     await telegram('sendMediaGroup', { chat_id: chatId, media }, photos);
   } else {
