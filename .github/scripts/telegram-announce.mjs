@@ -6,7 +6,7 @@
 // - the Ukrainian version is posted if it exists (link ends in ?lang=uk);
 // - without one, the post is announced only if its front-matter has `telegram: true`;
 // - photos: `telegramPhotos` (paths relative to the Markdown file), else the cover and the images in the text.
-//   Several photos go out as an album above the caption, one as a photo, none as text with the link preview.
+//   The text comes first with the photos below it (an album, or one photo); without photos, the text with the link preview below.
 // - `telegramCaption` replaces the default bold title + description and is sent exactly as written.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -128,17 +128,17 @@ function photosFor(post, dir) {
   return photos;
 }
 
-async function telegram(method, fields, photos = []) {
+async function telegram(method, fields, photos = [], singleField) {
   if (process.env.DRY_RUN) {
     console.log(`[dry run] ${method}`);
     for (const [k, v] of Object.entries(fields)) console.log(`  ${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`);
     for (const [i, p] of photos.entries())
-      console.log(`  photo${i}: ${p.name} (${(p.bytes / 1024).toFixed(0)} KB, ${p.w}x${p.h}, w+h=${p.w + p.h})`);
+      console.log(`  ${singleField ?? `photo${i}`}: ${p.name} (${(p.bytes / 1024).toFixed(0)} KB, ${p.w}x${p.h}, w+h=${p.w + p.h})`);
     return;
   }
   const form = new FormData();
   for (const [k, v] of Object.entries(fields)) form.append(k, typeof v === 'string' ? v : JSON.stringify(v));
-  for (const [i, p] of photos.entries()) form.append(`photo${i}`, new Blob([p.buf], { type: /\.png$/i.test(p.name) ? 'image/png' : 'image/jpeg' }), p.name);
+  for (const [i, p] of photos.entries()) form.append(singleField ?? `photo${i}`, new Blob([p.buf], { type: /\.png$/i.test(p.name) ? 'image/png' : 'image/jpeg' }), p.name);
   const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, { method: 'POST', body: form });
   const json = await res.json().catch(() => ({}));
   if (!json.ok) throw new Error(`${method} failed: ${json.description ?? res.status}`);
@@ -148,33 +148,28 @@ const CAPTION_LIMIT = 1024;
 
 async function announce({ text, link, photos }) {
   const fits = text.length <= CAPTION_LIMIT;
-  const caption = fits ? { caption: text, parse_mode: 'HTML' } : {};
-  if (photos.length > 1) {
-    // An album: the photos appear above the caption, which sits on the first item.
-    const media = photos.map((_, i) => ({ type: 'photo', media: `attach://photo${i}`, ...(i === 0 ? caption : {}) }));
-    console.log(`  album of ${photos.length}; caption ${fits ? `on photo0, ${text.length} chars` : 'sent as a separate message'}`);
-    await telegram('sendMediaGroup', { chat_id: chatId, media }, photos);
-  } else if (photos.length === 1) {
-    console.log(`  one photo; caption ${fits ? `${text.length} chars` : 'sent as a separate message'}`);
-    await telegram('sendPhoto', { chat_id: chatId, photo: 'attach://photo0', ...caption }, photos);
-  } else {
-    // No photos: text with the site's share card shown large above it.
-    console.log(`  no photos; text with link preview, ${text.length} chars`);
-    await telegram('sendMessage', {
-      chat_id: chatId,
-      text,
-      parse_mode: 'HTML',
-      link_preview_options: { url: link, prefer_large_media: true, show_above_text: true },
-    });
+  // Text first, photos below it (Bot API 7.4+: show_caption_above_media).
+  const caption = fits ? { caption: text, parse_mode: 'HTML', show_caption_above_media: true } : {};
+  const textMessage = (preview) => telegram('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', link_preview_options: preview });
+
+  if (photos.length === 0) {
+    // No photos: the text, with the site's share card shown large below it.
+    console.log(`  no photos; text with link preview below, ${text.length} chars`);
+    await textMessage({ url: link, prefer_large_media: true, show_above_text: false });
     return;
   }
-  if (!fits)
-    await telegram('sendMessage', {
-      chat_id: chatId,
-      text,
-      parse_mode: 'HTML',
-      link_preview_options: { is_disabled: true },
-    });
+  // Too long for a caption: send the text on its own first, then the photos.
+  if (!fits) await textMessage({ is_disabled: true });
+
+  if (photos.length > 1) {
+    // An album; the caption sits on the first item and is shown above the photos.
+    const media = photos.map((_, i) => ({ type: 'photo', media: `attach://photo${i}`, ...(i === 0 ? caption : {}) }));
+    console.log(`  album of ${photos.length}; ${fits ? `caption above the photos, ${text.length} chars` : 'text sent first as its own message'}`);
+    await telegram('sendMediaGroup', { chat_id: chatId, media }, photos);
+  } else {
+    console.log(`  one photo; ${fits ? `caption above it, ${text.length} chars` : 'text sent first as its own message'}`);
+    await telegram('sendPhoto', { chat_id: chatId, ...caption }, photos, 'photo');
+  }
 }
 
 const base = await previousDeploySha();
