@@ -1,8 +1,6 @@
 ---
 import Socials from './Socials.astro';
 import { site } from '../site.config';
-
-const repo = `https://github.com/${site.repo.owner}/${site.repo.name}`;
 ---
 
 <footer class="site-footer">
@@ -16,9 +14,7 @@ const repo = `https://github.com/${site.repo.owner}/${site.repo.name}`;
     <Socials />
   </div>
   <div class="container fine meta">
-    <span>© {new Date().getFullYear()} {site.name}</span>
-    <span>Source on <a href={repo}>GitHub</a></span>
-  </div>
+    <span>© {new Date().getFullYear()} {site.name}</span>  </div>
 </footer>
 
 <style>

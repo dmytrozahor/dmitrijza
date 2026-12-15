@@ -2,14 +2,11 @@
 import { render } from 'astro:content';
 import Base from './Base.astro';
 import { Image } from 'astro:assets';
-import Icon from '../components/Icon.astro';
 import Illustration from '../components/Illustration.astro';
 import 'katex/dist/katex.min.css';
 import {
   categoryOf,
   categoryUrl,
-  discussUrl,
-  editUrl,
   formatDate,
   kindLabel,
   postUrl,
@@ -98,17 +95,6 @@ const category = categoryOf(post);
           </aside>
         )
       }
-    </div>
-
-    <div class="gh-actions card">
-      <p>
-        This {kindLabel[post.collection].toLowerCase()} lives on GitHub as plain Markdown. Spotted a typo or want to talk
-        about it?
-      </p>
-      <div class="btns">
-        <a class="btn" href={editUrl(post)}><Icon name="edit" size={16} /> Edit on GitHub</a>
-        <a class="btn btn-primary" href={discussUrl(post)}><Icon name="chat" size={16} /> Discuss on GitHub</a>
-      </div>
     </div>
 
     <nav class="pager" aria-label="More posts">
@@ -285,30 +271,11 @@ const category = categoryOf(post);
     border-left-color: var(--accent);
     background: none;
   }
-  .gh-actions {
-    margin-top: 56px;
-    padding: 22px 24px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
-  .gh-actions p {
-    margin: 0;
-    color: var(--text-muted);
-    max-width: 50ch;
-  }
-  .btns {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
   .pager {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 16px;
-    margin-top: 28px;
+    margin-top: 56px;
   }
   .pager a {
     padding: 16px 20px;

@@ -21,7 +21,6 @@ export const site = {
   repo: { owner: 'dmytrozahor', name: 'dmitrijza', branch: 'main' },
 
   socials: [
-    { label: 'GitHub', href: 'https://github.com/dmytrozahor', icon: 'github' },
     // { label: 'LinkedIn', href: 'https://www.linkedin.com/in/<your-handle>', icon: 'linkedin' },
     // { label: 'Email', href: 'mailto:you@example.com', icon: 'mail' },
     { label: 'RSS', href: '/rss.xml', icon: 'rss' },

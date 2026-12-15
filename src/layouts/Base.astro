@@ -4,6 +4,9 @@ import '@fontsource-variable/jetbrains-mono/wght.css';
 import '@fontsource-variable/source-serif-4';
 import '@fontsource-variable/source-serif-4/wght-italic.css';
 import '../styles/global.css';
+// Preloaded so text doesn't render in a fallback font and then reflow.
+import interWoff2 from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import serifWoff2 from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { site } from '../site.config';
@@ -36,6 +39,8 @@ const ogImage = new URL(url(image), Astro.site);
         if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
       } catch {}
     </script>
+    <link rel="preload" href={interWoff2} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={serifWoff2} as="font" type="font/woff2" crossorigin />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href={url('/favicon.svg')} />
     <link rel="alternate" type="application/rss+xml" title={`${site.name} — RSS`} href={url('/rss.xml')} />
@@ -56,5 +61,12 @@ const ogImage = new URL(url(image), Astro.site);
       <slot />
     </main>
     <Footer />
+    <script>
+      // Run illustration animations only while they are visible.
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) e.target.classList.toggle('in-view', e.isIntersecting);
+      });
+      document.querySelectorAll('.ill').forEach((el) => io.observe(el));
+    </script>
   </body>
 </html>

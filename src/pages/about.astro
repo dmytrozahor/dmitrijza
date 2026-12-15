@@ -9,7 +9,14 @@ import { url } from '../lib/posts';
 <Base title="About" description={`About ${site.name}, ${site.role} at ${site.company.name}.`}>
   <div class="container about">
     <div class="photo-wrap">
-      <img src={url(site.portrait || site.avatar)} alt={`Photo of ${site.name}`} class="photo" />
+      <img
+        src={url(site.portrait || site.avatar)}
+        alt={`Photo of ${site.name}`}
+        class="photo"
+        width="460"
+        height="460"
+        decoding="async"
+      />
     </div>
     <div class="prose">
       <h1 class="page-title">Hi, I'm <span class="grad-text">{site.name.split(' ')[0]}</span></h1>
@@ -30,22 +37,23 @@ import { url } from '../lib/posts';
 <style>
   .about {
     display: grid;
-    grid-template-columns: 300px minmax(0, 1fr);
+    grid-template-columns: 220px minmax(0, 1fr);
     gap: 56px;
     align-items: start;
     padding-top: 24px;
   }
+  /* The GitHub avatar is only 460px; at <=220px it stays sharp on 2x screens.
+     Set site.portrait to a larger photo (800px+) in public/img/ to replace it. */
   .photo-wrap {
     margin-top: 56px;
-    padding: 6px;
-    border-radius: var(--radius-lg);
-    background: var(--grad);
-    box-shadow: var(--shadow);
+    max-width: 220px;
   }
   .photo {
     width: 100%;
-    aspect-ratio: 4 / 5;
+    height: auto;
+    aspect-ratio: 1 / 1;
     object-fit: cover;
+    border: 1px solid var(--border);
     border-radius: var(--radius-lg);
   }
   .lead {
@@ -63,7 +71,7 @@ import { url } from '../lib/posts';
       gap: 0;
     }
     .photo-wrap {
-      max-width: 240px;
+      max-width: 200px;
     }
   }
 </style>

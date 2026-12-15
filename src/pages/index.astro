@@ -24,10 +24,6 @@ const fides = site.projects.find((p) => p.name === 'Fides')!;
         <img class="avatar" src={url(site.avatar)} alt={`Photo of ${site.name}`} width="148" height="148" />
         <div class="intro">
           <h1>{site.name}</h1>
-          <p class="role">
-            {site.role} at
-            <a href={site.company.url} class="company"><span class="enbw-dot" aria-hidden="true" />{site.company.name}</a>
-          </p>
           <p class="tagline">{site.tagline}</p>
           <p class="meta loc"><Icon name="pin" size={14} /> {site.location}</p>
         </div>
@@ -35,16 +31,27 @@ const fides = site.projects.find((p) => p.name === 'Fides')!;
       <div class="hero-socials"><Socials /></div>
     </section>
 
+    <!-- articles -->
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-label">latest articles</h2>
+      </div>
+      <div class="grid">
+        {articles.map((post) => <PostCard post={post} />)}
+      </div>
+      <p class="all"><a class="more-link" href={url('/articles/')}>all articles →</a></p>
+    </section>
+
     <!-- featured -->
     <section class="section">
       <h2 class="section-label">featured</h2>
       <div class="featured">
         <a class="card feat feat-main" href={fides.href}>
-          <span class="feat-icon"><Icon name="github" size={26} /></span>
-          <span class="meta">my project · github</span>
+          <span class="feat-icon"><Icon name="code" size={26} /></span>
+          <span class="meta">my project</span>
           <h3>Fides</h3>
           <p>{fides.description}</p>
-          <span class="go">Fides on GitHub <Icon name="external" size={16} /></span>
+          <span class="go">View project <Icon name="external" size={16} /></span>
         </a>
         <a class="card feat" href={url('/articles/')}>
           <span class="feat-icon"><Icon name="book" size={24} /></span>
@@ -101,17 +108,6 @@ const fides = site.projects.find((p) => p.name === 'Fides')!;
         </div>
         <Icon name="external" size={18} />
       </a>
-    </section>
-
-    <!-- articles -->
-    <section class="section">
-      <div class="section-head">
-        <h2 class="section-label">latest articles</h2>
-      </div>
-      <div class="grid">
-        {articles.map((post) => <PostCard post={post} />)}
-      </div>
-      <p class="all"><a class="more-link" href={url('/articles/')}>all articles →</a></p>
     </section>
 
     <!-- blog -->
@@ -208,32 +204,6 @@ const fides = site.projects.find((p) => p.name === 'Fides')!;
     line-height: 1.05;
     letter-spacing: -0.03em;
     margin: 0 0 8px;
-  }
-  .role {
-    font-size: 1.2rem;
-    margin: 0 0 8px;
-    color: var(--text-muted);
-  }
-  .company {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 700;
-    color: var(--text);
-    padding: 1px 10px 1px 8px;
-    border-radius: 999px;
-    background: var(--accent-soft);
-    border: 1px solid var(--border-strong);
-  }
-  .company:hover {
-    text-decoration: none;
-    border-color: var(--accent);
-  }
-  .enbw-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--grad);
   }
   .tagline {
     margin: 0 0 6px;
