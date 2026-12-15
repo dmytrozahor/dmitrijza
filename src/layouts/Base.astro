@@ -38,6 +38,9 @@ interface Props {
   noindex?: boolean;
   /** Show the reading-progress line under the header (articles and blog posts). */
   readingProgress?: boolean;
+  /** Paginated lists: site paths of the previous and next page. */
+  prevHref?: string;
+  nextHref?: string;
 }
 
 const {
@@ -56,6 +59,8 @@ const {
   canonicalUrl,
   noindex = false,
   readingProgress = false,
+  prevHref,
+  nextHref,
 } = Astro.props;
 const hasCoords = geo?.lat !== undefined && geo?.lon !== undefined;
 const fullTitle = title ? `${title} · ${site.name}` : `${site.name} — ${site.role} at ${site.company.name}`;
@@ -112,6 +117,8 @@ const ld = (o: object) => JSON.stringify(o).replace(/</g, '\\u003c');
     {alternates.map((a) => <link rel="alternate" hreflang={a.lang} href={a.href} />)}
     {xDefault && <link rel="alternate" hreflang="x-default" href={xDefault} />}
     {noindex && <meta name="robots" content="noindex, follow" />}
+    {prevHref && <link rel="prev" href={new URL(url(prevHref), Astro.site)} />}
+    {nextHref && <link rel="next" href={new URL(url(nextHref), Astro.site)} />}
     <meta name="author" content={site.name} />
     <link rel="icon" href={url('/favicon.ico')} sizes="any" />
     <link rel="icon" type="image/svg+xml" href={url('/favicon.svg')} />

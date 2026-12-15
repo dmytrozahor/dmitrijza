@@ -1,0 +1,45 @@
+---
+// Pages 2..n of a section (page 1 is /articles/category/<key>/). Generated only when a section has more
+// articles than fit on one page.
+import Base from '../../../../../layouts/Base.astro';
+import SectionPage from '../../../../../components/SectionPage.astro';
+import { categories, categoryKeys } from '../../../../../site.config';
+import { ARTICLES_PER_PAGE, getPosts } from '../../../../../lib/posts';
+
+export async function getStaticPaths() {
+  const all = await getPosts('articles');
+  return categoryKeys.flatMap((category) => {
+    // One article is pinned as "Start here" on page 1; the rest is paginated.
+    const rest = Math.max(0, all.filter((p) => p.data.category === category).length - 1);
+    const pages = Math.max(1, Math.ceil(rest / ARTICLES_PER_PAGE));
+    return Array.from({ length: pages - 1 }, (_, i) => ({
+      params: { category, page: String(i + 2) },
+      props: { category, page: i + 2 },
+    }));
+  });
+}
+
+const { category, page } = Astro.props;
+const { title, description } = categories[category];
+const all = await getPosts('articles');
+const posts = all.filter((p) => p.data.category === category);
+const pageUrl = (n: number) => (n === 1 ? `/articles/category/${category}/` : `/articles/category/${category}/page/${n}/`);
+---
+
+<Base
+  title={`${title} · Articles · page ${page}`}
+  description={description}
+  prevHref={pageUrl(page - 1)}
+  nextHref={undefined}
+>
+  <SectionPage
+    title={title}
+    description={description}
+    posts={posts}
+    category={category}
+    allArticles={all}
+    crumbs={[{ label: 'Articles', href: '/articles/' }, { label: title, href: pageUrl(1) }, { label: `Page ${page}` }]}
+    page={page}
+    pageUrl={pageUrl}
+  />
+</Base>

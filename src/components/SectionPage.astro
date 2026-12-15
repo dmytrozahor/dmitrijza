@@ -3,7 +3,18 @@
 // Sections get a large faint glyph and a "Start here" article; tag pages leave both out.
 import { categories, categoryKeys, type Category } from '../site.config';
 import { langInfo } from '../i18n';
-import { categoryOf, categoryUrl, formatDate, kindLabel, langBadge, postUrl, readingTime, url, type Post } from '../lib/posts';
+import {
+  ARTICLES_PER_PAGE,
+  categoryOf,
+  categoryUrl,
+  formatDate,
+  kindLabel,
+  langBadge,
+  postUrl,
+  readingTime,
+  url,
+  type Post,
+} from '../lib/posts';
 
 interface Props {
   title: string;
@@ -14,9 +25,12 @@ interface Props {
   /** All articles, for the counts in the links to the other sections. */
   allArticles: Post[];
   crumbs: { label: string; href?: string }[];
+  /** Pagination of the list (sections only): current page and the URL of page n. */
+  page?: number;
+  pageUrl?: (n: number) => string;
 }
 
-const { title, description, posts, category, allArticles, crumbs } = Astro.props;
+const { title, description, posts, category, allArticles, crumbs, page = 1, pageUrl } = Astro.props;
 const glyphs: Record<string, string> = { mathematics: '∑', programming: '{ }', personal: '¶' };
 const glyph = category ? glyphs[category] : undefined;
 
@@ -29,7 +43,11 @@ const stats = [
 ];
 
 const start = category ? (posts.find((p) => p.data.start) ?? posts.at(-1)) : undefined;
-const list = start && posts.length > 1 ? posts.filter((p) => p !== start) : posts;
+const rest = start && posts.length > 1 ? posts.filter((p) => p !== start) : posts;
+// The pinned article is shown on page 1 only; the rest is split into pages.
+const pageCount = pageUrl ? Math.max(1, Math.ceil(rest.length / ARTICLES_PER_PAGE)) : 1;
+const list = pageUrl ? rest.slice((page - 1) * ARTICLES_PER_PAGE, page * ARTICLES_PER_PAGE) : rest;
+const showStart = start && posts.length > 1 && page === 1;
 const others = categoryKeys
   .filter((k) => k !== category)
   .map((k) => ({ key: k, title: categories[k].title, count: allArticles.filter((p) => p.data.category === k).length }));
@@ -63,7 +81,7 @@ const sectionOf = (p: Post) => categoryOf(p)?.title ?? kindLabel[p.collection];
 
 <div class="container body">
   {
-    start && posts.length > 1 && (
+    showStart && (
       <section class="block" aria-labelledby="start-label">
         <h2 class="section-label" id="start-label">Start here</h2>
         <a class="card start" href={postUrl(start)} lang={start.lang}>
@@ -88,7 +106,7 @@ const sectionOf = (p: Post) => categoryOf(p)?.title ?? kindLabel[p.collection];
   }
 
   <section class="block" aria-labelledby="list-label">
-    <h2 class="section-label" id="list-label">{start && posts.length > 1 ? 'Everything else' : 'All pieces'}</h2>
+    <h2 class="section-label" id="list-label">{start && posts.length > 1 ? (page > 1 ? `Everything else · page ${page}` : 'Everything else') : 'All pieces'}</h2>
     {posts.length === 0 && <p class="meta">Nothing here yet.</p>}
     <ul class="list">
       {
@@ -117,6 +135,18 @@ const sectionOf = (p: Post) => categoryOf(p)?.title ?? kindLabel[p.collection];
       }
     </ul>
   </section>
+
+  {
+    pageUrl && pageCount > 1 && (
+      <nav class="pager" aria-label="Pages">
+        {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
+          <a href={url(pageUrl(n))} aria-current={n === page ? 'page' : undefined} aria-label={`Page ${n}`}>
+            {n}
+          </a>
+        ))}
+      </nav>
+    )
+  }
 
   <nav class="others" aria-label="Other sections">
     <span class="others-label">{category ? 'Other sections' : 'Sections'}</span>
@@ -330,6 +360,24 @@ const sectionOf = (p: Post) => categoryOf(p)?.title ?? kindLabel[p.collection];
     color: var(--text-muted);
   }
 
+  .pager {
+    display: flex;
+    gap: 4px;
+    margin: -24px 0 40px;
+  }
+  .pager a {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+  }
+  .pager a[aria-current='page'] {
+    background: var(--text);
+    color: var(--bg);
+  }
   .others {
     display: flex;
     flex-wrap: wrap;

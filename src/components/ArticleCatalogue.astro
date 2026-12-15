@@ -1,0 +1,538 @@
+---
+import Base from '../layouts/Base.astro';
+import { categories, categoryKeys } from '../site.config';
+import {
+  ARTICLES_PER_PAGE,
+  articlePageCount,
+  articlePageUrl,
+  categoryUrl,
+  getPosts,
+  langBadge,
+  postUrl,
+  readingTime,
+  slugifyTag,
+  url,
+  type Post,
+} from '../lib/posts';
+
+// The articles catalogue, one page of it: /articles/ (page 1) and /articles/page/<n>/.
+interface Props {
+  page: number;
+}
+const { page } = Astro.props;
+
+const posts = await getPosts('articles');
+const total = posts.length;
+const pages = articlePageCount(total);
+const first = (page - 1) * ARTICLES_PER_PAGE;
+const shown = posts.slice(first, first + ARTICLES_PER_PAGE);
+const prevHref = page > 1 ? articlePageUrl(page - 1) : undefined;
+const nextHref = page < pages ? articlePageUrl(page + 1) : undefined;
+
+// Share of each section, for the bar in the header and the filter counts.
+const sections = categoryKeys.map((key) => ({
+  key,
+  title: categories[key].title,
+  count: posts.filter((p) => p.data.category === key).length,
+}));
+
+// Top tags by use.
+const tagCounts = new Map<string, number>();
+for (const t of posts.flatMap((p) => p.data.tags)) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
+const topTags = [...tagCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 10);
+
+// Rows grouped by month, numbered so the newest has the highest number.
+const monthLabel = (d: Date) => d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+const groups: { label: string; rows: { post: Post; no: number; minutes: number }[] }[] = [];
+shown.forEach((post, i) => {
+  const label = monthLabel(post.data.date);
+  const row = { post, no: total - first - i, minutes: readingTime(post.body) };
+  const last = groups.at(-1);
+  if (last?.label === label) last.rows.push(row);
+  else groups.push({ label, rows: [row] });
+});
+---
+
+<Base
+  title={page > 1 ? `Articles · page ${page}` : 'Articles'}
+  description="Long-form articles on mathematics, programming and beyond."
+  prevHref={prevHref}
+  nextHref={nextHref}
+>
+  <section class="head">
+    <div class="container head-inner">
+      <div>
+        <p class="eyebrow">Index of articles</p>
+        <h1 class="page-title">Articles</h1>
+        <p class="intro">Long-form writing in three sections: mathematics, programming, and essays beyond code.</p>
+      </div>
+      <figure class="share" aria-label="Articles by section">
+        <div class="bar" aria-hidden="true">
+          {sections.map((s) => s.count > 0 && <span data-cat={s.key} style={`flex:${s.count}`} />)}
+        </div>
+        <figcaption class="legend">
+          {
+            sections.map((s) => (
+              <span class="cat" data-cat={s.key}>
+                {s.title} {s.count}
+              </span>
+            ))
+          }
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <div class="container catalogue">
+    <aside class="filters" aria-label="Filter articles">
+      <p class="filter-label">Section</p>
+      <ul class="filter-list">
+        <li>
+          <a href={url('/articles/')} aria-current="page">
+            All <span>{total}</span>
+          </a>
+        </li>
+        {
+          sections.map((s) => (
+            <li>
+              <a href={categoryUrl(s.key)} data-filter-cat={s.key}>
+                <span class="cat" data-cat={s.key}>
+                  {s.title}
+                </span>
+                <span>{s.count}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+
+      <div class="length" hidden>
+        <p class="filter-label">Length</p>
+        <ul class="filter-list">
+          <li><button type="button" data-filter-len="" aria-pressed="true">Any length</button></li>
+          <li><button type="button" data-filter-len="short" aria-pressed="false">Under 5 min</button></li>
+          <li><button type="button" data-filter-len="long" aria-pressed="false">10 min and up</button></li>
+        </ul>
+      </div>
+
+      <p class="filter-label">Tags</p>
+      <ul class="chips">
+        {
+          topTags.map(([t]) => (
+            <li>
+              <a class="tag" href={url(`/tags/${slugifyTag(t)}/`)}>
+                #{t}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <a class="more-link" href={url('/tags/')}>
+        All {tagCounts.size} tags <span class="arrow" aria-hidden="true">→</span>
+      </a>
+    </aside>
+
+    <div class="table" role="table" aria-label="All articles">
+      <div class="thead" role="row">
+        <span role="columnheader">No.</span>
+        <span role="columnheader">Title</span>
+        <span role="columnheader">Section</span>
+        <span role="columnheader" class="num">Read</span>
+      </div>
+      {
+        groups.map((g) => (
+          <div class="group" role="rowgroup">
+            <p class="group-label">{g.label}</p>
+            {g.rows.map(({ post, no, minutes }) => (
+              <a class="row" role="row" href={postUrl(post)} lang={post.lang} data-cat={post.data.category} data-min={minutes}>
+                <span class="no" role="cell">
+                  {String(no).padStart(2, '0')}
+                </span>
+                <span class="title" role="cell">
+                  <span class="t">
+                    {post.data.title}
+                    {langBadge(post) && <span class="lang-badge">{langBadge(post)}</span>}
+                  </span>
+                  <span class="dek">{post.data.description}</span>
+                </span>
+                <span class="sec" role="cell">
+                  <span class="cat" data-cat={post.data.category}>
+                    {categories[post.data.category].title}
+                  </span>
+                </span>
+                <span class="min num" role="cell">
+                  {minutes} min
+                </span>
+              </a>
+            ))}
+          </div>
+        ))
+      }
+      <p class="empty" hidden>No articles of that length on this page.</p>
+      <p class="page-note" hidden>
+        The length filter applies to this page only. Clear it to page through all {total} articles.
+      </p>
+      {
+        pages > 1 && (
+          <nav class="pager" aria-label="Pages">
+            {prevHref ? (
+              <a class="btn" href={url(prevHref)} rel="prev">
+                ← Newer
+              </a>
+            ) : (
+              <span class="btn disabled" aria-hidden="true">
+                ← Newer
+              </span>
+            )}
+            <ol>
+              {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
+                <li>
+                  <a href={url(articlePageUrl(n))} aria-current={n === page ? 'page' : undefined} aria-label={`Page ${n}`}>
+                    {n}
+                  </a>
+                </li>
+              ))}
+            </ol>
+            {nextHref ? (
+              <a class="btn" href={url(nextHref)} rel="next">
+                Older →
+              </a>
+            ) : (
+              <span class="btn disabled" aria-hidden="true">
+                Older →
+              </span>
+            )}
+          </nav>
+        )
+      }
+    </div>
+  </div>
+</Base>
+
+<script>
+  // Length filter (JavaScript only): narrows the rows on this page. The section links open the section pages.
+  const rows = [...document.querySelectorAll<HTMLElement>('.catalogue .row')];
+  const groups = [...document.querySelectorAll<HTMLElement>('.catalogue .group')];
+  const empty = document.querySelector<HTMLElement>('.catalogue .empty');
+  const note = document.querySelector<HTMLElement>('.catalogue .page-note');
+  const pager = document.querySelector<HTMLElement>('.catalogue .pager');
+  const length = document.querySelector<HTMLElement>('.catalogue .length');
+  if (length) length.hidden = false;
+
+  const apply = (len: string) => {
+    let shown = 0;
+    for (const row of rows) {
+      const min = Number(row.dataset.min);
+      const ok = !len || (len === 'short' ? min < 5 : min >= 10);
+      row.hidden = !ok;
+      if (ok) shown++;
+    }
+    for (const g of groups) g.hidden = !g.querySelector('.row:not([hidden])');
+    if (empty) empty.hidden = shown > 0;
+    // While filtering, the page links would be misleading: hide them and say why.
+    if (pager) pager.hidden = Boolean(len);
+    if (note) note.hidden = !len || !pager;
+  };
+
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-filter-len]')) {
+    b.addEventListener('click', () => {
+      for (const other of document.querySelectorAll('[data-filter-len]')) other.setAttribute('aria-pressed', 'false');
+      b.setAttribute('aria-pressed', 'true');
+      apply(b.dataset.filterLen ?? '');
+    });
+  }
+</script>
+
+<style>
+  .head {
+    border-bottom: 1px solid var(--border);
+    padding-block: 48px 36px;
+  }
+  .head-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 32px;
+    flex-wrap: wrap;
+  }
+  .eyebrow {
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .head .page-title {
+    margin: 0 0 10px;
+  }
+  .intro {
+    margin: 0;
+    max-width: 52ch;
+    font-family: var(--font-serif);
+    font-size: 1.15rem;
+    color: var(--text-muted);
+  }
+  .share {
+    margin: 0;
+    width: min(100%, 340px);
+  }
+  .bar {
+    display: flex;
+    gap: 2px;
+    height: 10px;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .bar span {
+    background: var(--cat, var(--text-faint));
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-top: 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .catalogue {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 48px;
+    margin-top: 40px;
+    align-items: start;
+  }
+  .filters {
+    position: sticky;
+    top: 88px;
+  }
+  .filter-label {
+    margin: 0 0 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+  .filter-list {
+    list-style: none;
+    margin: 0 0 24px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .filter-list a,
+  .filter-list button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    font: inherit;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+    text-align: left;
+    cursor: pointer;
+  }
+  .filter-list a:hover,
+  .filter-list button:hover {
+    text-decoration: none;
+    background: var(--bg-elev);
+    color: var(--text);
+  }
+  .filter-list a > span:last-child {
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .filter-list [aria-current='page'],
+  .filter-list [aria-pressed='true'] {
+    background: var(--text);
+    color: var(--bg);
+  }
+  .filter-list [aria-current='page']:hover,
+  .filter-list [aria-pressed='true']:hover {
+    background: var(--text);
+    color: var(--bg);
+  }
+  .filter-list [aria-current='page'] .cat {
+    color: inherit;
+  }
+  .chips {
+    list-style: none;
+    margin: 0 0 10px;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .filters .more-link {
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .thead,
+  .row {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 130px 64px;
+    gap: 16px;
+    align-items: baseline;
+  }
+  .thead {
+    padding: 0 8px 10px;
+    border-bottom: 1px solid var(--border-strong);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .num {
+    text-align: right;
+  }
+  .group-label {
+    margin: 0;
+    padding: 22px 8px 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+  .row {
+    padding: 14px 8px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    transition: background-color 0.15s;
+  }
+  .row:hover {
+    text-decoration: none;
+    background: var(--bg-elev);
+  }
+  .row[hidden],
+  .group[hidden] {
+    display: none;
+  }
+  .no,
+  .min {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .title {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .t {
+    font-weight: 600;
+    font-size: 1.05rem;
+    line-height: 1.35;
+  }
+  .row:hover .t {
+    color: var(--accent);
+  }
+  .dek {
+    margin-top: 2px;
+    font-family: var(--font-serif);
+    font-size: 0.98rem;
+    color: var(--text-muted);
+  }
+  .sec {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  .page-note {
+    margin: 16px 8px 0;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+  }
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 24px;
+  }
+  .pager[hidden] {
+    display: none;
+  }
+  .pager .disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  .pager ol {
+    display: flex;
+    gap: 4px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .pager ol a {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+  .pager ol a:hover {
+    text-decoration: none;
+    background: var(--bg-elev);
+    color: var(--text);
+  }
+  .pager ol a[aria-current='page'] {
+    background: var(--text);
+    color: var(--bg);
+  }
+  .empty {    padding: 24px 8px;
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 860px) {
+    .catalogue {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+    .filters {
+      position: static;
+    }
+    .filter-list {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .filter-list a,
+    .filter-list button {
+      width: auto;
+      gap: 8px;
+      border: 1px solid var(--border);
+    }
+  }
+  @media (max-width: 560px) {
+    .head {
+      padding-block: 32px 28px;
+    }
+    .thead {
+      display: none;
+    }
+    .row {
+      grid-template-columns: 32px minmax(0, 1fr);
+      gap: 4px 12px;
+    }
+    .sec,
+    .min {
+      grid-column: 2;
+      text-align: left;
+    }
+    .sec {
+      display: inline;
+    }
+  }
+</style>

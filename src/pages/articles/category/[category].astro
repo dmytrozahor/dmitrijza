@@ -22,5 +22,7 @@ const posts = all.filter((p) => p.data.category === category);
     category={category}
     allArticles={all}
     crumbs={[{ label: 'Articles', href: '/articles/' }, { label: title }]}
+    page={1}
+    pageUrl={(n) => (n === 1 ? `/articles/category/${category}/` : `/articles/category/${category}/page/${n}/`)}
   />
 </Base>

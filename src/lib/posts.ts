@@ -64,6 +64,11 @@ export function categoryOf(post: Variant) {
   return { key, ...categories[key] };
 }
 
+/** Articles per page on /articles/ (page 1) and /articles/page/<n>/. */
+export const ARTICLES_PER_PAGE = 7;
+export const articlePageCount = (total: number) => Math.max(1, Math.ceil(total / ARTICLES_PER_PAGE));
+export const articlePageUrl = (page: number) => (page <= 1 ? '/articles/' : `/articles/page/${page}/`);
+
 export function readingTime(body = ''): number {
   return Math.max(1, Math.round(body.split(/\s+/).filter(Boolean).length / 220));
 }
