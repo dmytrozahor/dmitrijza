@@ -32,6 +32,10 @@ interface Props {
   keywords?: string[];
   /** Location the page is about: geo.* and ICBM meta tags. */
   geo?: { lat?: number; lon?: number; placename?: string; region?: string };
+  /** Overrides the canonical URL (absolute). */
+  canonicalUrl?: string;
+  /** Keep this page out of search results (links are still followed). */
+  noindex?: boolean;
 }
 
 const {
@@ -47,10 +51,13 @@ const {
   alternates = [],
   keywords = [],
   geo,
+  canonicalUrl,
+  noindex = false,
 } = Astro.props;
 const hasCoords = geo?.lat !== undefined && geo?.lon !== undefined;
 const fullTitle = title ? `${title} · ${site.name}` : `${site.name} — ${site.role} at ${site.company.name}`;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const canonical = canonicalUrl ? new URL(canonicalUrl) : new URL(Astro.url.pathname, Astro.site);
+const xDefault = alternates.find((a) => !a.href.includes('?'))?.href;
 const ogImage = new URL(url(image), Astro.site);
 const ldBlocks = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 // Keep "</script>" in strings from closing the tag early.
@@ -99,8 +106,10 @@ const ld = (o: object) => JSON.stringify(o).replace(/</g, '\\u003c');
     <link rel="preload" href={interWoff2} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={serifWoff2} as="font" type="font/woff2" crossorigin />
     <link rel="canonical" href={canonical} />
-    {alternates.map((a) => <link rel="alternate" hreflang={a.lang} href={a.lang === lang ? canonical : a.href} />)}
-    {alternates.length > 0 && <link rel="alternate" hreflang="x-default" href={canonical} />}
+    {alternates.map((a) => <link rel="alternate" hreflang={a.lang} href={a.href} />)}
+    {xDefault && <link rel="alternate" hreflang="x-default" href={xDefault} />}
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta name="author" content={site.name} />
     <link rel="icon" type="image/svg+xml" href={url('/favicon.svg')} />
     <link rel="alternate" type="application/rss+xml" title={`${site.name} — RSS`} href={url('/rss.xml')} />
     <link rel="sitemap" href={url('/sitemap-index.xml')} />

@@ -1,16 +1,24 @@
 ---
 import PostLayout from '../../layouts/PostLayout.astro';
 import { getPosts } from '../../lib/posts';
+import type { Lang } from '../../i18n';
 
 export async function getStaticPaths() {
   const posts = await getPosts('blog');
-  return posts.map((post, i) => ({
-    params: { slug: post.id },
-    props: { post, prev: posts[i + 1], next: posts[i - 1] },
-  }));
+  return posts.flatMap((post, i) => {
+    const props = { post, prev: posts[i + 1], next: posts[i - 1] };
+    return [
+      { params: { slug: post.id }, props },
+      // Posts in several languages also get one page per language, /<slug>/<lang>/, showing only that
+      // version (no script needed to pick it), e.g. for Telegram Instant View. Not indexed; canonical is ?lang=.
+      ...(post.variants.length > 1
+        ? post.variants.map((v) => ({ params: { slug: `${post.id}/${v.lang}` }, props: { ...props, only: v.lang as Lang } }))
+        : []),
+    ];
+  });
 }
 
-const { post, prev, next } = Astro.props;
+const { post, prev, next, only } = Astro.props;
 ---
 
-<PostLayout post={post} prev={prev} next={next} />
+<PostLayout post={post} prev={prev} next={next} only={only} />

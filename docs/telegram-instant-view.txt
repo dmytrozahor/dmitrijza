@@ -1,0 +1,67 @@
+~version: "2.1"
+
+# Telegram Instant View template for dmytrozah.dev (draft).
+# Paste into the editor at https://instantview.telegram.org/my/ (see README.md, "Telegram Instant View").
+#
+# Pages it applies to: articles and blog posts that show exactly one language version.
+# Those carry <article data-iv>: every single-language post, and the per-language pages
+# /<collection>/<slug>/<lang>/ (e.g. /blog/alter-mannheim/uk/). The normal page of a post in
+# several languages has all versions in it (a script picks one), so it is skipped here.
+# Instant View does not run JavaScript, which is why the per-language pages exist.
+
+?path: /(articles|blog)/.+
+?exists: //article[@data-iv]
+
+# --- Metadata -----------------------------------------------------------------------------
+
+site_name: "Dmytro Zahorodnii"
+# Shows a "join" button for the channel under the article.
+channel: "@gewdr"
+
+$article: //article[@data-iv]
+# Title and the one-line summary under it, from the post header.
+title: $article//header//h1
+subtitle: $article//header//p[has-class("lead")]
+
+author: "Dmytro Zahorodnii"
+author_url: "https://dmytrozah.dev/about/"
+# ISO date from the Open Graph tag (also present as <time datetime> in the header).
+published_date: //meta[@property="article:published_time"]/@content
+
+# Cover: the post's photo if it has one. Properties keep their first value, so the share
+# image below is only used for the link preview when there is no cover photo.
+cover: $article/img[has-class("cover")]
+image_url: $cover/self::img/@src
+image_url: //meta[@property="og:image"]/@content
+
+# --- Body: only the article text -----------------------------------------------------------
+# The prose block holds the text, figures, formulas and code. The header (title, date line,
+# language switcher, tags), the contents sidebar and the older/newer links stay out.
+body: $article//div[has-class("layout")]/div[has-class("prose")]
+
+# Built-in SVG illustrations: Instant View cannot show inline SVG.
+@remove: $body//figure[has-class("ill-figure")]
+@remove: $body//svg
+
+# Figures (![alt](src "caption") in Markdown) are already <figure><img><figcaption>, which
+# Instant View shows as photos with captions. Nothing to do.
+
+# Boxed notes (<div class="callout" data-label="...">) become quotes. Their label lives in a CSS
+# ::before (data-label), which Instant View does not see; check in the editor whether to add it.
+@replace_tag(<blockquote>): $body//div[has-class("callout")]
+# Big centred quotations are already <blockquote class="pull">; show them as pull quotes.
+@replace_tag(<aside>): $body//blockquote[has-class("pull")]
+
+# Formulas (KaTeX). Instant View cannot render them, so show the TeX source instead:
+# keep only the <annotation encoding="application/x-tex"> text of each formula.
+@remove: $body//span[has-class("katex-html")]
+@remove: $body//semantics/*[not(self::annotation)]
+@replace_tag(<span>): $body//math | $body//semantics | $body//annotation
+# Inline formulas as code, display formulas as a preformatted block.
+@replace_tag(<pre>): $body//span[has-class("katex-display")]
+@replace_tag(<code>): $body//span[has-class("katex")]
+# Typeset formula boxes (<figure class="formula"><div>…</div><figcaption>) keep their caption.
+@replace_tag(<pre>): $body//figure[has-class("formula")]/div
+
+# Code blocks are <pre class="astro-code"><code>…</code></pre>: supported as they are (the colour
+# spans inside are flattened to plain text).

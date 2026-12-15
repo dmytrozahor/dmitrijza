@@ -33,6 +33,29 @@ To turn it on:
 
 Until both secrets exist, the workflow only logs a notice and does nothing.
 
+## Telegram Instant View
+
+Instant View is Telegram's in-app article reader. It needs a template for this site, which lives in
+`docs/telegram-instant-view.txt`. Instant View does not run JavaScript, so a post in several languages also has
+one page per language, e.g. `/blog/alter-mannheim/uk/`, showing only that version (not indexed by search
+engines; its canonical address is `?lang=uk`).
+
+1. Push the site so the pages are live.
+2. Open <https://instantview.telegram.org/> and log in with Telegram, then go to **My Templates**.
+3. Enter `https://dmytrozah.dev/blog/alter-mannheim/uk/` and open the editor.
+4. Replace the editor's rules with the contents of `docs/telegram-instant-view.txt`.
+5. Check the preview on the right, then try 2–3 more pages, e.g. `/articles/principia-mathematica/` (formulas)
+   and an article with code. Fix the rules in the editor if anything is missing, and copy changes back here.
+6. Copy the `rhash` value from the preview link the editor gives you (`https://t.me/iv?url=...&rhash=...`).
+7. On GitHub: **Settings → Secrets and variables → Actions → Variables → New repository variable**,
+   name `TELEGRAM_IV_RHASH`, value the rhash.
+8. Optional: submit the template for Telegram's review, so plain links to the site open in Instant View for
+   everyone. Without approval, only `t.me/iv?url=...&rhash=...` links do.
+
+With the variable set, the Telegram workflow links posts through `https://t.me/iv?url=…&rhash=…`, which opens the
+article in Instant View when tapped. A post with photos shows no link-preview card, so Instant View only opens
+when the reader taps the link.
+
 ## Local development
 
 ```

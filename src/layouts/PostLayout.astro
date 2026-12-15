@@ -5,7 +5,7 @@ import { Image } from 'astro:assets';
 import Illustration from '../components/Illustration.astro';
 import 'katex/dist/katex.min.css';
 import { ogImagePath, postLd, regionCode } from '../lib/seo';
-import { langInfo, t } from '../i18n';
+import { langInfo, t, type Lang } from '../i18n';
 import {
   categoryOf,
   categoryUrl,
@@ -22,25 +22,32 @@ interface Props {
   post: Post;
   prev?: Post;
   next?: Post;
+  /** Render only this language version (the /<slug>/<lang>/ pages, e.g. for Telegram Instant View). */
+  only?: Lang;
 }
 
-const { post, prev, next } = Astro.props;
-const { title, description, date, updated, tags, cover, coverAlt, illustration } = post.data;
+const { post, prev, next, only } = Astro.props;
+// The language version this page leads with (its title and description go into the head).
+const lead = (only && post.variants.find((v) => v.lang === only)) || post;
+const { date, updated, tags, cover, coverAlt, illustration } = post.data;
+const { title, description } = lead.data;
 const indexHref = url(`/${post.collection}/`);
 const category = categoryOf(post);
 const multi = post.variants.length > 1;
+// Pages that show exactly one language version carry data-iv: the hook for the Instant View template.
+const single = Boolean(only) || !multi;
 const place = post.data.place;
 
 // Every language version is rendered; a script in Base.astro picks the one to show (?lang=).
 const variants = await Promise.all(
-  post.variants.map(async (v) => {
+  (only ? [lead] : post.variants).map(async (v) => {
     const { Content, headings } = await render(v);
     return { v, Content, toc: headings.filter((h) => h.depth === 2), locale: langInfo[v.lang].locale };
   }),
 );
 const pageUrl = new URL(postUrl(post), Astro.site);
 const alternates = multi
-  ? post.variants.map((v) => ({ lang: v.lang, href: `${pageUrl.href}?lang=${v.lang}` }))
+  ? post.variants.map((v) => ({ lang: v.lang, href: v.lang === post.lang ? pageUrl.href : `${pageUrl.href}?lang=${v.lang}` }))
   : [];
 ---
 
@@ -52,8 +59,10 @@ const alternates = multi
   type="article"
   article={{ published: date, modified: updated ?? date, section: category?.title, tags }}
   jsonLd={postLd(post, Astro.site)}
-  lang={post.lang}
-  langs={post.variants.map((v) => v.lang)}
+  lang={lead.lang}
+  langs={only ? [only] : post.variants.map((v) => v.lang)}
+  canonicalUrl={only ? `${pageUrl.href}?lang=${only}` : undefined}
+  noindex={Boolean(only)}
   alternates={alternates}
   keywords={[...new Set([...(post.data.keywords ?? []), ...tags])]}
   geo={place && {
@@ -63,7 +72,7 @@ const alternates = multi
     region: regionCode(place),
   }}
 >
-  <article class="container post">
+  <article class="container post" data-iv={single ? '' : undefined}>
     <header class="post-head">
       <a href={indexHref} class="back meta">← all {post.collection}</a>
       {

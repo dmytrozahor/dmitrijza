@@ -16,6 +16,8 @@ export default defineConfig({
   base: process.env.BASE ?? '',
   integrations: [
     sitemap({
+      // Leave out the single-language pages (/<slug>/<lang>/); they are noindex and point to ?lang=.
+      filter: (page) => !/\/(articles|blog)\/[^/]+\/(en|uk)\/$/.test(page),
       // <lastmod>: a post's `updated ?? date`; other pages the build time.
       serialize(item) {
         const pathname = new URL(item.url).pathname.replace(process.env.BASE ?? '', '') || '/';

@@ -219,6 +219,16 @@ for (const { collection, name, slug } of posts.values()) {
     text = [title, description, link].filter(Boolean).join('\n\n');
   }
 
+  // Optional: link through Telegram Instant View (repository variable TELEGRAM_IV_RHASH, see README.md).
+  // Instant View reads the page without JavaScript, so posts in several languages link to their
+  // single-language page /<slug>/<lang>/ instead of ?lang=.
+  const rhash = process.env.TELEGRAM_IV_RHASH?.trim();
+  if (rhash) {
+    const page = variants.length > 1 ? `${SITE_URL}/${collection}/${slug}/${chosen.lang}/` : `${SITE_URL}/${collection}/${slug}/`;
+    const ivLink = `https://t.me/iv?url=${encodeURIComponent(page)}&rhash=${encodeURIComponent(rhash)}`;
+    text = text.split(link).join(escapeHtml(ivLink));
+  }
+
   console.log(`${collection}/${slug} (${chosen.lang}):`);
   const photos = photosFor(chosen, path.dirname(chosen.file));
   try {
