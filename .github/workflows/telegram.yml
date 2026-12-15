@@ -44,6 +44,6 @@ jobs:
           WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           SITE_URL: https://dmytrozah.dev
-          # Optional repository variable (not a secret): links posts through Telegram Instant View.
-          TELEGRAM_IV_RHASH: ${{ vars.TELEGRAM_IV_RHASH }}
+          # Instant View template hash (not a secret); a repository variable overrides it.
+          TELEGRAM_IV_RHASH: ${{ vars.TELEGRAM_IV_RHASH || '37dfe643eaec4a' }}
         run: node .github/scripts/telegram-announce.mjs
