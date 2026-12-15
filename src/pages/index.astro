@@ -214,8 +214,9 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
     color: var(--accent);
   }
 
+  /* Three bands (profile, latest, sections/blog/projects), separated by rules with room on both sides. */
   .section {
-    margin-block: 18px;
+    margin-block: 40px 0;
   }
 
   /* Shared mono line: SECTION · DATE · MIN */
@@ -375,7 +376,9 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
     gap: 20px 40px;
-    margin-top: 18px;
+    margin-top: 40px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
   }
   .list {
     list-style: none;
