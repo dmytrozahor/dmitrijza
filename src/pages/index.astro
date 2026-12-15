@@ -94,37 +94,30 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
       </div>
     </section>
 
-    <!-- Sections: a full-width row of three cards. -->
-    <section class="section" aria-labelledby="sections-label">
-      <h2 class="section-label" id="sections-label">Sections</h2>
-      <div class="sections">
-        {
-          sections.map((s) => (
-            <a class="card section-card" href={categoryUrl(s.key)} data-cat={s.key}>
-              <p class="card-line">
-                <span class="cat" data-cat={s.key}>
-                  {s.title}
-                </span>
-                <span>
-                  {s.count} {s.count === 1 ? 'article' : 'articles'}
-                </span>
-              </p>
-              <p class="section-desc">{s.description}</p>
-              {s.latest && (
-                <p class="section-latest">
-                  <span class="latest-label">Latest</span>
-                  {s.latest.data.title}
-                </p>
-              )}
-            </a>
-          ))
-        }
-      </div>
-    </section>
-
-    <!-- Blog and projects side by side. -->
+    <!-- Sections, blog and projects in one row of three columns. -->
     <div class="bottom">
-      <section aria-labelledby="blog-label">
+      <section aria-labelledby="sections-label">
+        <h2 class="section-label" id="sections-label">Sections</h2>
+        <ul class="list">
+          {
+            sections.map((s) => (
+              <li>
+                <a class="sec-row" href={categoryUrl(s.key)}>
+                  <span class="list-name cat" data-cat={s.key}>
+                    {s.title}
+                  </span>
+                  <span class="list-desc">
+                    {s.count} {s.count === 1 ? 'article' : 'articles'} · {s.subtitle}
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <a class="more-link" href={url('/articles/')}>
+          All articles <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      </section>      <section aria-labelledby="blog-label">
         <h2 class="section-label" id="blog-label">From the blog</h2>
         <ul class="list">
           {
@@ -380,8 +373,8 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
 
   .bottom {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-    gap: 20px 48px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 20px 40px;
     margin-top: 18px;
   }
   .list {
@@ -394,12 +387,16 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
   }
   .list a {
     display: grid;
-    grid-template-columns: 120px minmax(0, 1fr);
+    grid-template-columns: 96px minmax(0, 1fr);
     gap: 4px 16px;
     align-items: baseline;
     min-height: 44px;
     padding: 5px 0;
     color: var(--text);
+  }
+  .list .sec-row {
+    grid-template-columns: 1fr;
+    gap: 0;
   }
   .list a:hover {
     text-decoration: none;
