@@ -1,7 +1,8 @@
 ---
 import { Image } from 'astro:assets';
 import Illustration from './Illustration.astro';
-import { categoryOf, formatDate, kindLabel, postUrl, readingTime, type Post } from '../lib/posts';
+import { langInfo } from '../i18n';
+import { categoryOf, formatDate, kindLabel, langBadge, postUrl, readingTime, type Post } from '../lib/posts';
 
 interface Props {
   post: Post;
@@ -11,9 +12,10 @@ interface Props {
 const { post, showKind = false } = Astro.props;
 const { title, description, date, tags, cover, illustration } = post.data;
 const category = categoryOf(post);
+const badge = langBadge(post);
 ---
 
-<a class="card post-card" href={postUrl(post)}>
+<a class="card post-card" href={postUrl(post)} lang={post.lang}>
   {
     cover ? (
       <Image class="thumb" src={cover} alt="" widths={[400, 800]} sizes="(max-width: 700px) 100vw, 360px" />
@@ -29,7 +31,8 @@ const category = categoryOf(post);
     <p class="meta">
       {showKind && !category && <span class="kind">{kindLabel[post.collection]}</span>}
       {category && <span class="kind">{category.title}</span>}
-      <time datetime={date.toISOString()}>{formatDate(date)}</time> · {readingTime(post.body)} min read
+      <time datetime={date.toISOString()}>{formatDate(date, langInfo[post.lang].locale)}</time> · {readingTime(post.body)} min read
+      {badge && <span class="lang-badge" title="Available languages">{badge}</span>}
     </p>
     <h3>{title}</h3>
     <p class="desc">{description}</p>

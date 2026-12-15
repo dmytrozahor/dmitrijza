@@ -62,7 +62,7 @@ export function postLd(post: Post, base: URL | undefined) {
       url: pageUrl,
       keywords: tags.join(', '),
       ...(category && { articleSection: category.title }),
-      inLanguage: 'en',
+      inLanguage: post.lang,
     },
     {
       '@context': 'https://schema.org',

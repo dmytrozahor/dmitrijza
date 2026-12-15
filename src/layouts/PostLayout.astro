@@ -5,6 +5,7 @@ import { Image } from 'astro:assets';
 import Illustration from '../components/Illustration.astro';
 import 'katex/dist/katex.min.css';
 import { ogImagePath, postLd } from '../lib/seo';
+import { langInfo, t } from '../i18n';
 import {
   categoryOf,
   categoryUrl,
@@ -25,10 +26,21 @@ interface Props {
 
 const { post, prev, next } = Astro.props;
 const { title, description, date, updated, tags, cover, coverAlt, illustration } = post.data;
-const { Content, headings } = await render(post);
-const toc = headings.filter((h) => h.depth === 2);
 const indexHref = url(`/${post.collection}/`);
 const category = categoryOf(post);
+const multi = post.variants.length > 1;
+
+// Every language version is rendered; a script in Base.astro picks the one to show (?lang=).
+const variants = await Promise.all(
+  post.variants.map(async (v) => {
+    const { Content, headings } = await render(v);
+    return { v, Content, toc: headings.filter((h) => h.depth === 2), locale: langInfo[v.lang].locale };
+  }),
+);
+const pageUrl = new URL(postUrl(post), Astro.site);
+const alternates = multi
+  ? post.variants.map((v) => ({ lang: v.lang, href: `${pageUrl.href}?lang=${v.lang}` }))
+  : [];
 ---
 
 <Base
@@ -39,32 +51,59 @@ const category = categoryOf(post);
   type="article"
   article={{ published: date, modified: updated ?? date, section: category?.title, tags }}
   jsonLd={postLd(post, Astro.site)}
+  lang={post.lang}
+  langs={post.variants.map((v) => v.lang)}
+  alternates={alternates}
 >
   <article class="container post">
     <header class="post-head">
       <a href={indexHref} class="back meta">← all {post.collection}</a>
-      <p class="meta">
-        {
-          category ? (
-            <a class="kind" href={categoryUrl(category.key)}>
-              {category.title}
-            </a>
-          ) : (
-            <span class="kind">{kindLabel[post.collection]}</span>
-          )
-        }
-        <time datetime={date.toISOString()}>{formatDate(date)}</time>
-        {updated && <> · updated {formatDate(updated)}</>} · {readingTime(post.body)} min read
-      </p>
-      <h1>{title}</h1>
-      <p class="lead">{description}</p>
+      {
+        variants.map(({ v, locale }) => (
+          <div data-variant={v.lang} lang={v.lang}>
+            <p class="meta">
+              {category ? (
+                <a class="kind" href={categoryUrl(category.key)}>
+                  {category.title}
+                </a>
+              ) : (
+                <span class="kind">{kindLabel[post.collection]}</span>
+              )}
+              <time datetime={v.data.date.toISOString()}>{formatDate(v.data.date, locale)}</time>
+              {v.data.updated && (
+                <>
+                  {' '}
+                  · {t.updated} {formatDate(v.data.updated, locale)}
+                </>
+              )}{' '}
+              · {readingTime(v.body)} {t.minRead}
+            </p>
+            <h1>{v.data.title}</h1>
+            <p class="lead">{v.data.description}</p>
+          </div>
+        ))
+      }
+      {
+        multi && (
+          <nav class="lang-switch meta" aria-label={t.language}>
+            {post.variants.map((v, i) => (
+              <>
+                {i > 0 && <span aria-hidden="true">|</span>}
+                <a href={postUrl(post, v.lang)} hreflang={v.lang} lang={v.lang} data-lang-link={v.lang}>
+                  {langInfo[v.lang].label}
+                </a>
+              </>
+            ))}
+          </nav>
+        )
+      }
       {
         tags.length > 0 && (
           <ul class="tags">
-            {tags.map((t) => (
+            {tags.map((tag) => (
               <li>
-                <a class="tag" href={url(`/tags/${slugifyTag(t)}/`)}>
-                  #{t}
+                <a class="tag" href={url(`/tags/${slugifyTag(tag)}/`)}>
+                  #{tag}
                 </a>
               </li>
             ))}
@@ -85,31 +124,33 @@ const category = categoryOf(post);
       )
     }
 
-    <div class="layout">
-      <div class="prose">
-        <Content />
-      </div>
-      {
-        toc.length > 2 && (
-          <aside class="toc" aria-label="On this page">
-            <p class="toc-label">Contents</p>
-            <ol>
-              {toc.map((h) => (
-                <li>
-                  <a href={`#${h.slug}`}>{h.text}</a>
-                </li>
-              ))}
-            </ol>
-          </aside>
-        )
-      }
-    </div>
+    {
+      variants.map(({ v, Content, toc }) => (
+        <div class="layout" data-variant={v.lang} lang={v.lang}>
+          <div class="prose">
+            <Content />
+          </div>
+          {toc.length > 2 && (
+            <aside class="toc" aria-label="On this page">
+              <p class="toc-label">{t.contents}</p>
+              <ol>
+                {toc.map((h) => (
+                  <li>
+                    <a href={`#${h.slug}`}>{h.text}</a>
+                  </li>
+                ))}
+              </ol>
+            </aside>
+          )}
+        </div>
+      ))
+    }
 
     <nav class="pager" aria-label="More posts">
       {
         prev ? (
           <a class="card" href={postUrl(prev)}>
-            <span class="meta">← older</span>
+            <span class="meta">{t.older}</span>
             <span>{prev.data.title}</span>
           </a>
         ) : (
@@ -119,7 +160,7 @@ const category = categoryOf(post);
       {
         next && (
           <a class="card right" href={postUrl(next)}>
-            <span class="meta">newer →</span>
+            <span class="meta">{t.newer}</span>
             <span>{next.data.title}</span>
           </a>
         )
@@ -129,10 +170,18 @@ const category = categoryOf(post);
 </Base>
 
 <script>
-  // Highlight the table-of-contents entry for the section currently being read.
-  const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')];
+  // Mark the active language link.
+  const lang = document.documentElement.dataset.lang;
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-lang-link]')) {
+    if (a.dataset.langLink === lang) a.setAttribute('aria-current', 'true');
+  }
+
+  // Highlight the table-of-contents entry for the section currently being read,
+  // in the language version that is shown.
+  const shown = document.querySelector<HTMLElement>(`.layout[data-variant="${lang}"]`) ?? document;
+  const links = [...shown.querySelectorAll<HTMLAnchorElement>('.toc a')];
   const sections = links
-    .map((a) => document.getElementById(decodeURIComponent(a.getAttribute('href')!.slice(1))))
+    .map((a) => shown.querySelector<HTMLElement>(`#${CSS.escape(decodeURIComponent(a.getAttribute('href')!.slice(1)))}`))
     .filter((el): el is HTMLElement => el !== null);
 
   if (sections.length > 0) {
@@ -174,6 +223,19 @@ const category = categoryOf(post);
   .post-head {
     max-width: 760px;
     margin: 48px 0 36px;
+  }
+  .lang-switch {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin: 0 0 14px;
+  }
+  .lang-switch a {
+    color: var(--text-muted);
+  }
+  .lang-switch a[aria-current] {
+    color: var(--accent);
+    font-weight: 700;
   }
   .back {
     display: inline-block;

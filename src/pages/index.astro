@@ -5,7 +5,7 @@ import Socials from '../components/Socials.astro';
 import PostCard from '../components/PostCard.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import { categories, categoryKeys, site, type Category } from '../site.config';
-import { categoryUrl, formatDate, getPosts, postUrl, url } from '../lib/posts';
+import { categoryUrl, formatDate, getPosts, langBadge, postUrl, url } from '../lib/posts';
 import { websiteLd } from '../lib/seo';
 
 const allArticles = await getPosts('articles');
@@ -122,7 +122,7 @@ const fides = site.projects.find((p) => p.name === 'Fides')!;
                 <time class="meta" datetime={post.data.date.toISOString()}>
                   {formatDate(post.data.date)}
                 </time>
-                <span class="title">{post.data.title}</span>
+                <span class="title" lang={post.lang}>{post.data.title}{langBadge(post) && <span class="lang-badge">{langBadge(post)}</span>}</span>
                 <span class="arrow">
                   <Icon name="arrow" size={16} />
                 </span>
