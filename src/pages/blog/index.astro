@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import Mark from '../../components/Mark.astro';
 import { langInfo } from '../../i18n';
+import { site } from '../../site.config';
 import { formatDate, getPosts, langBadge, postUrl, readingTime, slugifyTag, url, type Post } from '../../lib/posts';
 
 const posts = await getPosts('blog');
@@ -144,10 +145,14 @@ const shortDate = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
           <li>
             <a href={url('/rss.xml')}>RSS feed</a>
           </li>
-          <li>
-            <a href="https://t.me/gewdr">Telegram channel</a>
-            <span class="meta">@gewdr · in Ukrainian</span>
-          </li>
+          {
+            site.telegram.url && (
+              <li>
+                <a href={site.telegram.url}>Telegram channel</a>
+                <span class="meta">{[site.telegram.channel, site.telegram.note].filter(Boolean).join(' · ')}</span>
+              </li>
+            )
+          }
         </ul>
       </section>
     </aside>

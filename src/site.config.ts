@@ -7,6 +7,10 @@ export const site = {
   company: { name: 'EnBW', url: 'https://www.enbw.com' },
   tagline: 'Full-stack Java development and mathematics — building software for the energy transition.',
   location: 'Karlsruhe, Germany',
+  // Telegram channel the site's posts go to (the workflow posts there via the TELEGRAM_CHAT_ID secret).
+  // Fill in once the channel exists, e.g. { channel: '@mychannel', url: 'https://t.me/mychannel', note: 'in Ukrainian' }.
+  // While empty, the Telegram links in the footer and on the blog page are hidden.
+  telegram: { channel: '', url: '', note: '' },
   description:
     'Personal site of Dmytro Zahorodnii, Full-stack Java Developer at EnBW. Articles on mathematics, programming and more.',
 

@@ -11,7 +11,7 @@ import { url } from '../lib/posts';
     </div>
     <nav class="links" aria-label="Footer">
       <a href={url('/rss.xml')}>RSS</a>
-      <a href="https://t.me/gewdr" lang="uk">Telegram</a>
+      {site.telegram.url && <a href={site.telegram.url}>Telegram</a>}
       <a href={url('/about/')}>About</a>
     </nav>
   </div>

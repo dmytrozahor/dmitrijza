@@ -15,8 +15,9 @@
 # --- Metadata -----------------------------------------------------------------------------
 
 site_name: "Dmytro Zahorodnii"
-# Shows a "join" button for the channel under the article.
-channel: "@gewdr"
+# Shows a "join" button for the channel under the article. Uncomment and put in the site's
+# Telegram channel (the same as `telegram.channel` in src/site.config.ts) once it exists.
+# channel: "@your_channel"
 
 $article: //article[@data-iv]
 # Title and the one-line summary under it, from the post header.

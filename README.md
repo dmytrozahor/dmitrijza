@@ -25,11 +25,18 @@ out.
 
 To turn it on:
 
-1. In Telegram, talk to [@BotFather](https://t.me/BotFather), send `/newbot` and copy the bot token.
-2. Add the bot to your channel as an administrator allowed to post messages.
-3. In this repository on GitHub: **Settings → Secrets and variables → Actions → New repository secret**, add
-   - `TELEGRAM_BOT_TOKEN`: the token from step 1,
-   - `TELEGRAM_CHAT_ID`: the channel's `@username`, or its numeric id (starts with `-100`) for a private channel.
+The site posts to its own channel, separate from any personal one.
+
+1. In Telegram, create the channel for the site's posts. `public/telegram-avatar.png` is the alpaca in high
+   resolution, made for the channel picture (Telegram crops it to a circle).
+2. Talk to [@BotFather](https://t.me/BotFather), send `/newbot` and copy the bot token.
+3. Add the bot to the new channel as an administrator allowed to post messages.
+4. In this repository on GitHub: **Settings → Secrets and variables → Actions → New repository secret**, add
+   - `TELEGRAM_BOT_TOKEN`: the token from step 2,
+   - `TELEGRAM_CHAT_ID`: the new channel's `@username`, or its numeric id (starts with `-100`) for a private channel.
+5. In `src/site.config.ts`, fill in `telegram` (`channel`, `url`, optional `note` such as "in Ukrainian"). This
+   shows the channel link in the footer and on the blog page; while it is empty they are hidden. For Instant
+   View, also uncomment the `channel:` line in `docs/telegram-instant-view.txt` with the same `@username`.
 
 Until both secrets exist, the workflow only logs a notice and does nothing.
 

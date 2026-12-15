@@ -51,6 +51,9 @@ fs.writeFileSync(out('icon-512.png'), png(alpacaSvg({ zoom: 1.15 }), 512));
 // central safe zone at a smaller zoom.
 fs.writeFileSync(out('icon-maskable-512.png'), png(alpacaSvg({ zoom: 0.95, radius: 0, background: ACCENT }), 512));
 
+// Telegram channel picture: large, full-bleed square; Telegram crops it to a circle, so the head sits well inside.
+fs.writeFileSync(out('telegram-avatar.png'), png(alpacaSvg({ zoom: 1.0, radius: 0, background: ACCENT }), 2048));
+
 fs.writeFileSync(
   out('site.webmanifest'),
   JSON.stringify(
