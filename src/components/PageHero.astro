@@ -31,9 +31,8 @@ const { kicker, title, subtitle, illustration } = Astro.props;
     margin: 40px 0 32px;
     padding: clamp(28px, 4vw, 48px);
     border: 1px solid var(--border);
-    border-radius: 28px;
+    border-radius: var(--radius-lg);
     background: var(--ill-bg);
-    box-shadow: var(--shadow);
     overflow: hidden;
   }
   .text {
@@ -45,7 +44,7 @@ const { kicker, title, subtitle, illustration } = Astro.props;
     font-family: var(--font-mono);
     font-size: 0.78rem;
     font-weight: 600;
-    letter-spacing: 0.32em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--accent);
   }
@@ -56,10 +55,7 @@ const { kicker, title, subtitle, illustration } = Astro.props;
     letter-spacing: -0.035em;
   }
   h1 span {
-    background: linear-gradient(95deg, var(--ill-a) 0%, var(--ill-c) 55%, var(--ill-b) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: var(--text);
   }
   .subtitle {
     margin: 0 0 18px;

@@ -87,14 +87,14 @@ const category = categoryOf(post);
       {
         toc.length > 2 && (
           <aside class="toc" aria-label="On this page">
-            <p class="meta">// on this page</p>
-            <ul>
+            <p class="toc-label">Contents</p>
+            <ol>
               {toc.map((h) => (
                 <li>
                   <a href={`#${h.slug}`}>{h.text}</a>
                 </li>
               ))}
-            </ul>
+            </ol>
           </aside>
         )
       }
@@ -190,6 +190,12 @@ const category = categoryOf(post);
     text-transform: uppercase;
     letter-spacing: 0.06em;
     margin-right: 8px;
+    font-weight: 600;
+  }
+  a.kind {
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 3px;
   }
   h1 {
     font-size: clamp(2rem, 5vw, 2.9rem);
@@ -209,9 +215,8 @@ const category = categoryOf(post);
     margin-bottom: 44px;
     aspect-ratio: 21 / 9;
     object-fit: cover;
-    border-radius: 28px;
+    border-radius: var(--radius-lg);
     border: 1px solid var(--border);
-    box-shadow: var(--shadow);
   }
   .cover-ill {
     display: grid;
@@ -239,11 +244,24 @@ const category = categoryOf(post);
     align-self: start;
     font-size: 0.9rem;
   }
-  .toc ul {
+  .toc-label {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .toc ol {
+    counter-reset: toc;
     list-style: none;
     padding: 0;
     margin: 8px 0 0;
     border-left: 1px solid var(--border);
+  }
+  .toc li a::before {
+    counter-increment: toc;
+    content: counter(toc) '.\2002';
+    color: var(--text-faint);
   }
   .toc li a {
     display: block;
@@ -265,7 +283,7 @@ const category = categoryOf(post);
     color: var(--accent);
     font-weight: 600;
     border-left-color: var(--accent);
-    background: linear-gradient(90deg, var(--accent-soft), transparent);
+    background: none;
   }
   .gh-actions {
     margin-top: 56px;

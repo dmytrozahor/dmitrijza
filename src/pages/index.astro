@@ -18,10 +18,8 @@ const fides = site.projects.find((p) => p.name === 'Fides')!;
 <Base>
   <div class="container">
     <!-- hero -->
-    <section class="hero">
-      <div class="banner" style={site.banner ? `background-image:url('${url(site.banner)}')` : undefined}>
-        {!site.banner && <div class="banner-art" aria-hidden="true" />}
-      </div>
+    <section class:list={['hero', { 'no-banner': !site.banner }]}>
+      {site.banner && <div class="banner" style={`background-image:url('${url(site.banner)}')`} />}
       <div class="hero-body">
         <img class="avatar" src={url(site.avatar)} alt={`Photo of ${site.name}`} width="148" height="148" />
         <div class="intro">
@@ -39,7 +37,7 @@ const fides = site.projects.find((p) => p.name === 'Fides')!;
 
     <!-- featured -->
     <section class="section">
-      <h2 class="section-label">// featured</h2>
+      <h2 class="section-label">featured</h2>
       <div class="featured">
         <a class="card feat feat-main" href={fides.href}>
           <span class="feat-icon"><Icon name="github" size={26} /></span>
@@ -67,7 +65,7 @@ const fides = site.projects.find((p) => p.name === 'Fides')!;
 
     <!-- topics -->
     <section class="section">
-      <h2 class="section-label">// topics</h2>
+      <h2 class="section-label">topics</h2>
       <div class="topics">
         {
           categoryKeys.map((key) => (
@@ -90,7 +88,7 @@ const fides = site.projects.find((p) => p.name === 'Fides')!;
 
     <!-- work -->
     <section class="section">
-      <h2 class="section-label">// work</h2>
+      <h2 class="section-label">work</h2>
       <a class="card work" href={site.company.url}>
         <div class="work-logo" aria-hidden="true">EnBW</div>
         <div>
@@ -108,7 +106,7 @@ const fides = site.projects.find((p) => p.name === 'Fides')!;
     <!-- articles -->
     <section class="section">
       <div class="section-head">
-        <h2 class="section-label">// latest articles</h2>
+        <h2 class="section-label">latest articles</h2>
       </div>
       <div class="grid">
         {articles.map((post) => <PostCard post={post} />)}
@@ -118,7 +116,7 @@ const fides = site.projects.find((p) => p.name === 'Fides')!;
 
     <!-- blog -->
     <section class="section">
-      <h2 class="section-label">// from the blog</h2>
+      <h2 class="section-label">from the blog</h2>
       <ul class="blog-list">
         {
           blog.map((post) => (
@@ -141,7 +139,7 @@ const fides = site.projects.find((p) => p.name === 'Fides')!;
 
     <!-- projects -->
     <section class="section">
-      <h2 class="section-label">// projects</h2>
+      <h2 class="section-label">projects</h2>
       <div class="grid">
         {site.projects.slice(0, 3).map((p) => <ProjectCard project={p} />)}
       </div>
@@ -276,7 +274,7 @@ const fides = site.projects.find((p) => p.name === 'Fides')!;
     place-items: center;
     width: 48px;
     height: 48px;
-    border-radius: 14px;
+    border-radius: var(--radius);
     background: var(--accent-soft);
     color: var(--accent);
     margin-bottom: 12px;
@@ -351,7 +349,7 @@ const fides = site.projects.find((p) => p.name === 'Fides')!;
     place-items: center;
     width: 76px;
     height: 76px;
-    border-radius: 18px;
+    border-radius: var(--radius);
     background: var(--grad);
     color: #fff;
     font-weight: 800;
@@ -421,6 +419,33 @@ const fides = site.projects.find((p) => p.name === 'Fides')!;
     }
     .blog-list time {
       grid-column: 1 / -1;
+    }
+  }
+  /* Without a banner picture: a plain, document-like header with a rule underneath. */
+  .no-banner {
+    padding: 40px 0 32px;
+    border-bottom: 1px solid var(--border);
+  }
+  .no-banner .hero-body {
+    margin-top: 0;
+    padding: 0;
+    align-items: center;
+  }
+  .no-banner .avatar {
+    width: 112px;
+    height: 112px;
+    border: 1px solid var(--border);
+    box-shadow: none;
+  }
+  .no-banner .intro {
+    padding-top: 0;
+  }
+  .no-banner .hero-socials {
+    padding: 20px 0 0 140px;
+  }
+  @media (max-width: 640px) {
+    .no-banner .hero-socials {
+      padding-left: 0;
     }
   }
 </style>

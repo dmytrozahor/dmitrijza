@@ -37,7 +37,7 @@ const allTags = [...new Set(posts.flatMap((p) => p.data.tags))].sort();
 {
   [...byYear].map(([year, items]) => (
     <section class="year">
-      <h2 class="section-label">// {year}</h2>
+      <h2 class="section-label">{year}</h2>
       <div class="grid">
         {items.map((post) => (
           <PostCard post={post} showKind={showKind} />

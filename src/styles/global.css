@@ -1,76 +1,73 @@
 /* Light is the default; the header toggle sets data-theme="dark". */
 :root {
   color-scheme: light;
-  --bg: #fcfaff;
-  --bg-elev: #f5f0ff;
+  /* Neutral, paper-like palette with one restrained accent. */
+  --bg: #fafaf9;
+  --bg-elev: #f3f3f1;
   --bg-card: #ffffff;
-  --border: #ebe4fb;
-  --border-strong: #d4c4f7;
-  --text: #1f1638;
-  --text-muted: #5d5280;
-  --text-faint: #6e6492;
-  --accent: #7c3aed;
-  --accent-strong: #6d28d9;
-  --accent-soft: rgba(124, 58, 237, 0.08);
-  --grad: linear-gradient(135deg, #8b5cf6 0%, #a855f7 50%, #e879f9 100%);
-  --glow-1: rgba(167, 139, 250, 0.22);
-  --glow-2: rgba(240, 171, 252, 0.18);
-  --banner: linear-gradient(135deg, #efe7ff 0%, #ddcbff 45%, #f5d0fe 100%);
-  --banner-grid: rgba(124, 58, 237, 0.08);
+  --border: #e3e3df;
+  --border-strong: #c9c9c3;
+  --text: #17171a;
+  --text-muted: #4a4a52;
+  --text-faint: #65656e;
+  --accent: #4c2fb3;
+  --accent-strong: #3b2390;
+  --accent-soft: rgba(76, 47, 179, 0.07);
+  --grad: var(--accent);
+  --glow-1: transparent;
+  --glow-2: transparent;
+  --banner: var(--bg-elev);
+  --banner-grid: rgba(23, 23, 26, 0.06);
   --code-bg: #ffffff;
-  --ill-a: #7c3aed;
-  --ill-b: #06b6d4;
-  --ill-c: #d946ef;
-  --ill-ink: #2e1065;
+  --ill-a: #4c2fb3;
+  --ill-b: #0e7490;
+  --ill-c: #7c3aed;
+  --ill-ink: #17171a;
   --ill-plate: #ffffff;
-  --ill-plate-2: #f6f1ff;
-  --ill-plate-edge: #e2d6fb;
-  --ill-line: rgba(124, 58, 237, 0.32);
-  --ill-dot: rgba(124, 58, 237, 0.16);
-  --ill-bg: radial-gradient(120% 90% at 85% 10%, rgba(196, 181, 253, 0.35), transparent 60%),
-    radial-gradient(90% 80% at 10% 100%, rgba(165, 243, 252, 0.28), transparent 60%), #fdfcff;
-  --radius: 14px;
-  --radius-lg: 22px;
-  --shadow: 0 12px 36px -18px rgba(109, 40, 217, 0.35);
+  --ill-plate-2: #f6f6f4;
+  --ill-plate-edge: #d9d9d3;
+  --ill-line: rgba(76, 47, 179, 0.3);
+  --ill-dot: rgba(76, 47, 179, 0.12);
+  --ill-bg: var(--bg-elev);
+  --radius: 6px;
+  --radius-lg: 8px;
+  --shadow: 0 1px 2px rgba(23, 23, 26, 0.05);
   --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Source Serif 4 Variable', 'Source Serif Pro', Georgia, 'Times New Roman', serif;
   --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
   --max: 1080px;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #0d0918;
-  --bg-elev: #151027;
-  --bg-card: #1a1430;
-  --border: #2d2350;
-  --border-strong: #463a78;
-  --text: #ece8f8;
-  --text-muted: #a99fc8;
-  --text-faint: #8f85b5;
-  --accent: #b17cff;
-  --accent-strong: #9147ff;
-  --accent-soft: rgba(145, 71, 255, 0.14);
-  --grad: linear-gradient(135deg, #6d28d9 0%, #9147ff 45%, #e05ad1 100%);
-  --glow-1: rgba(145, 71, 255, 0.18);
-  --glow-2: rgba(224, 90, 209, 0.08);
-  --banner:
-    radial-gradient(600px 260px at 15% 120%, rgba(224, 90, 209, 0.55), transparent 60%),
-    radial-gradient(700px 300px at 85% -20%, rgba(145, 71, 255, 0.85), transparent 60%),
-    linear-gradient(135deg, #1b0b3f, #2b1170 55%, #4a1a8a);
-  --banner-grid: rgba(255, 255, 255, 0.06);
-  --code-bg: #282a36;
-  --ill-a: #a78bfa;
+  --bg: #0f0f12;
+  --bg-elev: #17171b;
+  --bg-card: #141418;
+  --border: #2a2a31;
+  --border-strong: #3d3d46;
+  --text: #ececef;
+  --text-muted: #b0b0b8;
+  --text-faint: #8e8e98;
+  --accent: #a996ff;
+  --accent-strong: #8b74f5;
+  --accent-soft: rgba(169, 150, 255, 0.1);
+  --grad: #5b3fd1;
+  --glow-1: transparent;
+  --glow-2: transparent;
+  --banner: var(--bg-elev);
+  --banner-grid: rgba(255, 255, 255, 0.05);
+  --code-bg: #17171b;
+  --ill-a: #a996ff;
   --ill-b: #22d3ee;
-  --ill-c: #f0abfc;
-  --ill-ink: #ede9fe;
-  --ill-plate: #221a3d;
-  --ill-plate-2: #1a1430;
-  --ill-plate-edge: #3a2e66;
-  --ill-line: rgba(167, 139, 250, 0.42);
-  --ill-dot: rgba(167, 139, 250, 0.2);
-  --ill-bg: radial-gradient(120% 90% at 85% 10%, rgba(124, 58, 237, 0.28), transparent 60%),
-    radial-gradient(90% 80% at 10% 100%, rgba(34, 211, 238, 0.12), transparent 60%), #151027;
-  --shadow: 0 10px 40px -12px rgba(110, 40, 220, 0.45);
+  --ill-c: #c4b5fd;
+  --ill-ink: #ececef;
+  --ill-plate: #1d1d23;
+  --ill-plate-2: #17171b;
+  --ill-plate-edge: #34343d;
+  --ill-line: rgba(169, 150, 255, 0.4);
+  --ill-dot: rgba(169, 150, 255, 0.16);
+  --ill-bg: var(--bg-elev);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 
 *,
@@ -85,11 +82,7 @@ html {
 
 body {
   margin: 0;
-  background:
-    radial-gradient(1200px 600px at 85% -10%, var(--glow-1), transparent 60%),
-    radial-gradient(900px 500px at -10% 20%, var(--glow-2), transparent 60%),
-    var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 16px;
@@ -156,10 +149,12 @@ a:hover {
 }
 
 .section-label {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  color: var(--accent);
-  letter-spacing: 0.04em;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text);
+  letter-spacing: 0.12em;
   margin: 0 0 18px;
   display: flex;
   align-items: center;
@@ -170,7 +165,7 @@ a:hover {
   content: '';
   flex: 1;
   height: 1px;
-  background: linear-gradient(90deg, var(--border-strong), transparent);
+  background: var(--border-strong);
 }
 
 .section-head {
@@ -201,10 +196,7 @@ a:hover {
 }
 
 .grad-text {
-  background: var(--grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--text);
 }
 
 .card {
@@ -224,9 +216,7 @@ a.card {
 }
 
 a.card:hover {
-  border-color: var(--border-strong);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow);
+  border-color: var(--accent);
 }
 
 .grid {
@@ -239,11 +229,11 @@ a.card:hover {
   display: inline-block;
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  border: 1px solid transparent;
+  padding: 1px 8px;
+  border-radius: 3px;
+  background: var(--bg-elev);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
 }
 
 a.tag:hover {
@@ -270,8 +260,8 @@ a.tag:hover {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 18px;
-  border-radius: 999px;
+  padding: 9px 16px;
+  border-radius: var(--radius);
   font-weight: 600;
   font-size: 0.95rem;
   border: 1px solid var(--border-strong);
@@ -292,8 +282,49 @@ a.tag:hover {
 
 /* ---------- Markdown prose ---------- */
 .prose {
-  font-size: 1.07rem;
-  max-width: 72ch;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  line-height: 1.7;
+  max-width: 68ch;
+  --cue-bg: var(--bg);
+}
+
+.prose h2,
+.prose h3,
+.prose h4,
+.prose figcaption,
+.prose table,
+.prose .callout::before {
+  font-family: var(--font-sans);
+}
+
+@media (max-width: 640px) {
+  .prose {
+    font-size: 1.06rem;
+  }
+}
+
+/* Numbered sections, like a paper: 1, 1.1 … (articles only; the TOC uses the same numbers). */
+.post .prose {
+  counter-reset: h2;
+}
+
+.post .prose h2 {
+  counter-reset: h3;
+}
+
+.post .prose h2::before {
+  counter-increment: h2;
+  content: counter(h2) '\2002';
+  color: var(--text-faint);
+  font-weight: 600;
+}
+
+.post .prose h3::before {
+  counter-increment: h3;
+  content: counter(h2) '.' counter(h3) '\2002';
+  color: var(--text-faint);
+  font-weight: 600;
 }
 
 .prose h2,
@@ -306,7 +337,9 @@ a.tag:hover {
 }
 
 .prose h2 {
-  font-size: 1.6rem;
+  font-size: 1.5rem;
+  padding-top: 0.9em;
+  border-top: 1px solid var(--border);
 }
 
 .prose h3 {
@@ -336,9 +369,9 @@ a.tag:hover {
 .prose blockquote {
   margin: 1.5em 0;
   padding: 0.6em 1.2em;
-  border-left: 3px solid var(--accent);
-  background: var(--accent-soft);
-  border-radius: 0 var(--radius) var(--radius) 0;
+  border-left: 3px solid var(--border-strong);
+  background: none;
+  border-radius: 0;
   color: var(--text-muted);
 }
 
@@ -420,9 +453,9 @@ a.tag:hover {
   padding: 2.4em 1.4em 0.4em;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-left: 4px solid var(--c);
-  border-radius: 6px var(--radius) var(--radius) 6px;
-  box-shadow: var(--shadow);
+  border-left: 3px solid var(--c);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  --cue-bg: var(--bg-card);
 }
 
 .prose .callout::before {
@@ -471,6 +504,7 @@ a.tag:hover {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow-x: auto;
+  --cue-bg: var(--bg-elev);
 }
 
 .prose .formula > div {
@@ -528,13 +562,13 @@ a.tag:hover {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--grad);
+  background: var(--accent);
   box-shadow: 0 0 0 4px var(--bg);
 }
 
 .prose .timeline strong {
   font-family: var(--font-mono);
-  color: var(--accent);
+  color: var(--text);
   margin-right: 0.5em;
 }
 
@@ -549,7 +583,6 @@ a.tag:hover {
 .prose pre,
 .prose .katex-display,
 .prose table {
-  --cue-bg: var(--bg);
   background-image:
     linear-gradient(to right, var(--cue-bg) 30%, transparent),
     linear-gradient(to left, var(--cue-bg) 30%, transparent),
