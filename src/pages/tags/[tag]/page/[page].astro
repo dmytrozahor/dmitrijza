@@ -1,0 +1,41 @@
+---
+// Pages 2..n of a topic, generated only for topics with more posts than fit on one page.
+import Base from '../../../../layouts/Base.astro';
+import SectionPage from '../../../../components/SectionPage.astro';
+import { getAllPosts, getPosts, slugifyTag, tagPageUrl, TAG_PER_PAGE } from '../../../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getAllPosts();
+  const tags = new Map<string, string>();
+  for (const t of posts.flatMap((p) => p.data.tags)) tags.set(slugifyTag(t), t);
+  return [...tags].flatMap(([slug, name]) => {
+    const tagged = posts.filter((p) => p.data.tags.some((t) => slugifyTag(t) === slug));
+    const pages = Math.ceil(tagged.length / TAG_PER_PAGE);
+    return Array.from({ length: Math.max(0, pages - 1) }, (_, i) => ({
+      params: { tag: slug, page: String(i + 2) },
+      props: { slug, name, posts: tagged, page: i + 2, pages },
+    }));
+  });
+}
+
+const { slug, name, posts, page, pages } = Astro.props;
+const articles = await getPosts('articles');
+---
+
+<Base
+  title={`#${name} · page ${page}`}
+  description={`Articles and blog posts tagged ${name}.`}
+  prevHref={tagPageUrl(slug, page - 1)}
+  nextHref={page < pages ? tagPageUrl(slug, page + 1) : undefined}
+>
+  <SectionPage
+    title={`#${name}`}
+    description={`${posts.length} pieces tagged “${name}”, from the articles and the blog.`}
+    posts={posts}
+    allArticles={articles}
+    crumbs={[{ label: 'Topics', href: '/tags/' }, { label: `#${name}`, href: tagPageUrl(slug, 1) }, { label: `Page ${page}` }]}
+    page={page}
+    pageUrl={(n) => tagPageUrl(slug, n)}
+    perPage={TAG_PER_PAGE}
+  />
+</Base>

@@ -28,9 +28,11 @@ interface Props {
   /** Pagination of the list (sections only): current page and the URL of page n. */
   page?: number;
   pageUrl?: (n: number) => string;
+  /** Items per page; defaults to the articles page size. */
+  perPage?: number;
 }
 
-const { title, description, posts, category, allArticles, crumbs, page = 1, pageUrl } = Astro.props;
+const { title, description, posts, category, allArticles, crumbs, page = 1, pageUrl, perPage = ARTICLES_PER_PAGE } = Astro.props;
 const glyphs: Record<string, string> = { mathematics: '∑', programming: '{ }', personal: '¶' };
 const glyph = category ? glyphs[category] : undefined;
 
@@ -45,8 +47,8 @@ const stats = [
 const start = category ? (posts.find((p) => p.data.start) ?? posts.at(-1)) : undefined;
 const rest = start && posts.length > 1 ? posts.filter((p) => p !== start) : posts;
 // The pinned article is shown on page 1 only; the rest is split into pages.
-const pageCount = pageUrl ? Math.max(1, Math.ceil(rest.length / ARTICLES_PER_PAGE)) : 1;
-const list = pageUrl ? rest.slice((page - 1) * ARTICLES_PER_PAGE, page * ARTICLES_PER_PAGE) : rest;
+const pageCount = pageUrl ? Math.max(1, Math.ceil(rest.length / perPage)) : 1;
+const list = pageUrl ? rest.slice((page - 1) * perPage, page * perPage) : rest;
 const showStart = start && posts.length > 1 && page === 1;
 const others = categoryKeys
   .filter((k) => k !== category)
@@ -122,7 +124,7 @@ const sectionOf = (p: Post) => categoryOf(p)?.title ?? kindLabel[p.collection];
   }
 
   <section class="block" aria-labelledby="list-label">
-    <h2 class="section-label" id="list-label">{start && posts.length > 1 ? (page > 1 ? `Everything else · page ${page}` : 'Everything else') : 'All pieces'}</h2>
+    <h2 class="section-label" id="list-label">{start && posts.length > 1 ? (page > 1 ? `Everything else · page ${page}` : 'Everything else') : page > 1 ? `All pieces · page ${page}` : 'All pieces'}</h2>
     {posts.length === 0 && <p class="meta">Nothing here yet.</p>}
     <ul class="list">
       {

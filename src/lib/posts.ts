@@ -67,6 +67,10 @@ export function categoryOf(post: Variant) {
 /** Articles per page, in both views: tiles at /articles/(page/<n>/), list at /articles/list/(page/<n>/). */
 export const ARTICLES_PER_PAGE = 6;
 export const articlePageCount = (total: number) => Math.max(1, Math.ceil(total / ARTICLES_PER_PAGE));
+/** Posts per page on a topic page (/tags/<tag>/), which has no pinned article. */
+export const TAG_PER_PAGE = 5;
+export const tagPageUrl = (slug: string, page: number) => (page <= 1 ? `/tags/${slug}/` : `/tags/${slug}/page/${page}/`);
+
 export type ArticleView = 'tiles' | 'list';
 export const articlePageUrl = (page: number, view: ArticleView = 'tiles') => {
   const base = view === 'list' ? '/articles/list/' : '/articles/';
