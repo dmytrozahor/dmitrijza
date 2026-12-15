@@ -1,62 +1,11 @@
-// Generates the site icons in public/ from one design: a solid violet rounded square with a white "dz".
-// The letters are converted to paths (via satori), so the SVG needs no font.
+// Generates the site icons in public/ from the alpaca mark in src/lib/alpaca.mjs.
 // Run: node scripts/make-icons.mjs   (outputs are committed; rerun only when the design changes)
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
-import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
+import { alpacaSvg, ACCENT } from '../src/lib/alpaca.mjs';
 
-const require = createRequire(import.meta.url);
-const ACCENT = '#4c2fb3';
 const PAPER = '#fafaf9';
 const out = (f) => new URL(`../public/${f}`, import.meta.url);
-
-const font = fs.readFileSync(require.resolve('@fontsource/inter/files/inter-latin-700-normal.woff'));
-
-/** SVG of the mark. `inset` shrinks the square inside the canvas (for maskable/apple icons). */
-async function markSvg({ size = 64, inset = 0, radius = 0.2, background, scale = 0.56 } = {}) {
-  const box = size - inset * 2;
-  const svg = await satori(
-    {
-      type: 'div',
-      props: {
-        style: {
-          width: size,
-          height: size,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: background ?? 'transparent',
-        },
-        children: {
-          type: 'div',
-          props: {
-            style: {
-              width: box,
-              height: box,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: ACCENT,
-              borderRadius: Math.round(box * radius),
-              color: '#fff',
-              fontFamily: 'Inter',
-              fontWeight: 700,
-              fontSize: Math.round(box * scale),
-              letterSpacing: -box * 0.02,
-              // Optical centring: the x-height letters sit a touch high without this.
-              paddingTop: Math.round(box * 0.02),
-            },
-            children: 'dz',
-          },
-        },
-      },
-    },
-    { width: size, height: size, fonts: [{ name: 'Inter', data: font, weight: 700, style: 'normal' }] },
-  );
-  return svg;
-}
-
 const png = (svg, size) => new Resvg(svg, { fitTo: { mode: 'width', value: size } }).render().asPng();
 
 // ICO with embedded PNG images (supported by all current browsers and Windows Vista+).
@@ -70,8 +19,6 @@ function ico(images) {
     const e = 6 + 16 * i;
     header.writeUInt8(size >= 256 ? 0 : size, e);
     header.writeUInt8(size >= 256 ? 0 : size, e + 1);
-    header.writeUInt8(0, e + 2);
-    header.writeUInt8(0, e + 3);
     header.writeUInt16LE(1, e + 4);
     header.writeUInt16LE(32, e + 6);
     header.writeUInt32LE(data.length, e + 8);
@@ -81,26 +28,28 @@ function ico(images) {
   return Buffer.concat([header, ...images.map((i) => i.data)]);
 }
 
-// The SVG is what browsers show in tabs (at 16-32 px), so it uses the larger tab lettering too.
-const favicon = await markSvg({ size: 64, scale: 0.64, radius: 0.18 });
-fs.writeFileSync(out('favicon.svg'), favicon);
+// Browser tabs show the SVG at 16-32 px, so it uses the closer crop (bigger head).
+fs.writeFileSync(out('favicon.svg'), alpacaSvg({ zoom: 1.3 }) + '\n');
 
-// Small sizes are rendered from a design at that size, so the letters snap to the pixel grid better.
-// Tiny sizes get bigger letters and smaller corners so "dz" stays readable in a browser tab.
-const small = await Promise.all(
-  [16, 32, 48].map(async (s) => ({ size: s, data: png(await markSvg({ size: s, scale: s <= 32 ? 0.66 : 0.6, radius: 0.16 }), s) })),
-);
-fs.writeFileSync(out('favicon.ico'), ico(small));
+// At 16 px the head is enlarged further and the eye dropped (it would be a single muddy pixel).
+const icoSizes = [
+  { size: 16, svg: alpacaSvg({ zoom: 1.45, eye: false, radius: 10 }) },
+  { size: 32, svg: alpacaSvg({ zoom: 1.3 }) },
+  { size: 48, svg: alpacaSvg({ zoom: 1.2 }) },
+];
+fs.writeFileSync(out('favicon.ico'), ico(icoSizes.map(({ size, svg }) => ({ size, data: png(svg, size) }))));
 
-// Apple: no transparency, a little paper-coloured margin around the square.
-fs.writeFileSync(out('apple-touch-icon.png'), png(await markSvg({ size: 180, inset: 12, background: PAPER }), 180));
-fs.writeFileSync(out('icon-192.png'), png(await markSvg({ size: 192 }), 192));
-fs.writeFileSync(out('icon-512.png'), png(await markSvg({ size: 512 }), 512));
-// Maskable: full-bleed violet with the letters inside the central 80 % safe zone.
-fs.writeFileSync(
-  out('icon-maskable-512.png'),
-  png(await markSvg({ size: 512, inset: 0, radius: 0, background: ACCENT }), 512),
+// Apple: no transparency, a small paper-coloured margin around the square.
+const apple = alpacaSvg({ zoom: 1.15 }).replace(
+  /^<svg([^>]*)>([\s\S]*)<\/svg>$/,
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4.5 -4.5 73 73"><rect x="-4.5" y="-4.5" width="73" height="73" fill="${PAPER}"/><svg viewBox="0 0 64 64" width="64" height="64">$2</svg></svg>`,
 );
+fs.writeFileSync(out('apple-touch-icon.png'), png(apple, 180));
+fs.writeFileSync(out('icon-192.png'), png(alpacaSvg({ zoom: 1.15 }), 192));
+fs.writeFileSync(out('icon-512.png'), png(alpacaSvg({ zoom: 1.15 }), 512));
+// Maskable: full-bleed violet (Android crops it to a circle or squircle); the head sits inside the
+// central safe zone at a smaller zoom.
+fs.writeFileSync(out('icon-maskable-512.png'), png(alpacaSvg({ zoom: 0.95, radius: 0, background: ACCENT }), 512));
 
 fs.writeFileSync(
   out('site.webmanifest'),

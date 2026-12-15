@@ -1,5 +1,6 @@
 ---
 import Icon from './Icon.astro';
+import Mark from './Mark.astro';
 import { site } from '../site.config';
 import { url } from '../lib/posts';
 
@@ -17,7 +18,7 @@ const isActive = (href: string) => current.startsWith(url(href));
 <header class="site-header">
   <div class="container bar">
     <a href={url('/')} class="logo">
-      <span class="logo-mark" aria-hidden="true">dz</span>
+      <Mark size={34} class="logo-mark" />
       <span class="logo-name">{site.name}</span>
     </a>
     <nav aria-label="Main">
@@ -81,19 +82,10 @@ const isActive = (href: string) => current.startsWith(url(href));
   .logo:hover {
     text-decoration: none;
   }
-  .logo-mark {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 7px;
-    background: var(--grad);
-    color: #fff;
-    /* Same lettering as the favicon: Inter Bold, slightly tightened. */
-    font-family: var(--font-sans);
-    font-weight: 700;
-    font-size: 1.02rem;
-    letter-spacing: -0.02em;
+  /* The alpaca symbol (Mark.astro), same as the favicon. */
+  .logo :global(.logo-mark) {
+    display: block;
+    flex: none;
   }
   nav ul {
     display: flex;

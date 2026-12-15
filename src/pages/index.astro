@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
+import Mark from '../components/Mark.astro';
 import Socials from '../components/Socials.astro';
 import PostCard from '../components/PostCard.astro';
 import ProjectCard from '../components/ProjectCard.astro';
@@ -28,6 +29,7 @@ const fides = site.projects.find((p) => p.name === 'Fides')!;
           <p class="tagline">{site.tagline}</p>
           <p class="meta loc"><Icon name="pin" size={14} /> {site.location}</p>
         </div>
+        <Mark bare size={124} class="hero-mark" />
       </div>
       <div class="hero-socials"><Socials /></div>
     </section>
@@ -219,6 +221,12 @@ const fides = site.projects.find((p) => p.name === 'Fides')!;
   .hero-socials {
     padding: 22px 28px 0;
   }
+  /* The alpaca, the site's symbol: large and quiet on the right of the name. */
+  .hero-body :global(.hero-mark) {
+    flex: none;
+    margin-left: auto;
+    color: var(--accent);
+  }
 
   .featured {
     display: grid;
@@ -378,6 +386,13 @@ const fides = site.projects.find((p) => p.name === 'Fides')!;
     .intro {
       padding-top: 0;
       flex-basis: 100%;
+      order: 2;
+    }
+    /* On phones the alpaca sits on the right of the photo, above the name. */
+    .hero-body :global(.hero-mark) {
+      order: 1;
+      height: 96px;
+      width: auto;
     }
     .hero-socials {
       padding-inline: 12px;

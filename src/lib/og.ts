@@ -4,6 +4,10 @@ import { createRequire } from 'node:module';
 import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import { site } from '../site.config';
+import { alpacaSvg } from './alpaca.mjs';
+
+// The alpaca symbol beside the name in the card's footer.
+const markUri = `data:image/svg+xml;base64,${Buffer.from(alpacaSvg({ zoom: 1.2 })).toString('base64')}`;
 
 const require = createRequire(import.meta.url);
 const fontFile = (weight: number) =>
@@ -77,7 +81,13 @@ export async function renderOg({ label, title, meta }: OgCard): Promise<Buffer> 
           paddingTop: 28,
           fontSize: 28,
         },
-        [h('div', { fontWeight: 700 }, site.name), h('div', { color: muted }, domain)],
+        [
+          h('div', { display: 'flex', alignItems: 'center', gap: 16, fontWeight: 700 }, [
+            { type: 'img', props: { src: markUri, width: 48, height: 48, style: { width: 48, height: 48 } } },
+            h('div', {}, site.name),
+          ]),
+          h('div', { color: muted }, domain),
+        ],
       ),
     ],
   );

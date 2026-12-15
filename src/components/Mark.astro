@@ -1,0 +1,39 @@
+---
+// The site's alpaca symbol as inline SVG.
+// Default: white alpaca on a square in var(--grad) (the accent). `bare`: just the alpaca in currentColor,
+// with a short neck, for use on any background (e.g. the home page).
+import { ALPACA_PATH, EYE, zoomTransform } from '../lib/alpaca.mjs';
+
+interface Props {
+  size?: number;
+  bare?: boolean;
+  class?: string;
+}
+const { size = 34, bare = false, class: className } = Astro.props;
+const id = `m${Math.random().toString(36).slice(2, 8)}`;
+---
+
+{
+  bare ? (
+    <svg class:list={['mark', 'mark-bare', className]} viewBox="16 4 34 58" width={size * (34 / 58)} height={size} aria-hidden="true" focusable="false">
+      <mask id={id}>
+        <rect x="0" y="0" width="64" height="64" fill="#fff" />
+        <circle cx={EYE.cx} cy={EYE.cy} r={EYE.r} fill="#000" />
+      </mask>
+      <path d={ALPACA_PATH} fill="currentColor" mask={`url(#${id})`} />
+    </svg>
+  ) : (
+    <svg class:list={['mark', className]} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" focusable="false">
+      <clipPath id={id}>
+        <rect width="64" height="64" rx="12" />
+      </clipPath>
+      <rect width="64" height="64" rx="12" fill="var(--grad)" />
+      <g clip-path={`url(#${id})`}>
+        <g transform={zoomTransform(1.15)}>
+          <path d={ALPACA_PATH} fill="#fff" />
+          <circle cx={EYE.cx} cy={EYE.cy} r={EYE.r} fill="var(--grad)" />
+        </g>
+      </g>
+    </svg>
+  )
+}
