@@ -1,14 +1,27 @@
 ---
 import Base from '../layouts/Base.astro';
-import Socials from '../components/Socials.astro';
-import Icon from '../components/Icon.astro';
-import { site } from '../site.config';
-import { url } from '../lib/posts';
+import Mark from '../components/Mark.astro';
+import { categories, categoryKeys, site } from '../site.config';
+import { categoryUrl, getPosts, url } from '../lib/posts';
+
+const articles = await getPosts('articles');
+const subjects = categoryKeys.map((key) => ({
+  key,
+  ...categories[key],
+  count: articles.filter((p) => p.data.category === key).length,
+}));
+const principles = [
+  { title: 'Evidence first', text: 'Claims come with sources: papers, specifications, documentation, measurements.' },
+  { title: 'Show the working', text: 'Proofs, code and numbers are on the page, so you can check them yourself.' },
+  { title: 'Plain language', text: 'Short sentences and defined terms, so the idea is the hard part, not the prose.' },
+];
 ---
 
 <Base title="About" description={`About ${site.name}, ${site.role} at ${site.company.name}.`}>
   <div class="container about">
-    <div class="photo-wrap">
+    <!-- Profile: stays beside the text on wide screens. -->
+    <aside class="profile" aria-label="Profile">
+      <!-- The GitHub avatar is 460px; at 280px it stays sharp on 2x screens. Set site.portrait for a larger photo. -->
       <img
         src={url(site.portrait || site.avatar)}
         alt={`Photo of ${site.name}`}
@@ -17,19 +30,63 @@ import { url } from '../lib/posts';
         height="460"
         decoding="async"
       />
-    </div>
-    <div class="prose">
-      <h1 class="page-title">Hi, I'm <span class="grad-text">{site.name.split(' ')[0]}</span></h1>
-      <p class="lead">
-        I'm a {site.role} at <a href={site.company.url}>{site.company.name}</a>, based in {site.location}.
+      <dl class="facts">
+        <div><dt>Based in</dt><dd>{site.location}</dd></div>
+        <div>
+          <dt>Work</dt>
+          <dd>{site.role} @ <a href={site.company.url}>{site.company.name}</a></dd>
+        </div>
+        <div><dt>Writes on</dt><dd>Maths, code, beyond code</dd></div>
+        <div><dt>Writes in</dt><dd>English, Ukrainian</dd></div>
+      </dl>
+      <p class="follow">
+        <a class="btn" href={url('/rss.xml')}>RSS</a>
+        {site.telegram.url && <a class="btn" href={site.telegram.url}>Telegram</a>}
       </p>
-      <p>
-        I work across the whole stack, from Java and Spring backends down to the JVM and up to the frontend. At
-        {site.company.name}, one of Germany's largest energy companies, I build software where reliability matters. I also
-        have a soft spot for mathematics, so expect some of it here.
+    </aside>
+
+    <div class="main">
+      <p class="eyebrow">About <Mark bare size={18} class="eyebrow-mark" /></p>
+      <h1 class="page-title">Hi, I'm {site.name.split(' ')[0]}.</h1>
+      <p class="intro">
+        I'm a {site.role} at <a href={site.company.url}>{site.company.name}</a>, based in {site.location}. I work across
+        the whole stack, from Java and Spring backends down to the JVM and up to the frontend. At {site.company.name}, one of
+        Germany's largest energy companies, I build software where reliability matters. I also have a soft spot for
+        mathematics, so expect some of it here.
       </p>
-      <p class="loc meta"><Icon name="pin" size={16} /> {site.location}</p>
-      <Socials />
+
+      <section aria-labelledby="write-label">
+        <h2 class="section-label" id="write-label">What I write about</h2>
+        <div class="subjects">
+          {
+            subjects.map((s) => (
+              <a class="card subject" href={categoryUrl(s.key)} data-cat={s.key}>
+                <span class="subject-title">{s.title}</span>
+                <span class="subject-desc">{s.subtitle}</span>
+                <span class="subject-count">
+                  {s.count} {s.count === 1 ? 'article' : 'articles'}
+                </span>
+              </a>
+            ))
+          }
+        </div>
+      </section>
+
+      <section aria-labelledby="how-label">
+        <h2 class="section-label" id="how-label">How I write</h2>
+        <ol class="principles">
+          {
+            principles.map((p, i) => (
+              <li>
+                <span class="no">{String(i + 1).padStart(2, '0')}</span>
+                <span>
+                  <strong>{p.title}.</strong> {p.text}
+                </span>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
     </div>
   </div>
 </Base>
@@ -37,16 +94,15 @@ import { url } from '../lib/posts';
 <style>
   .about {
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-columns: 280px minmax(0, 1fr);
     gap: 56px;
     align-items: start;
-    padding-top: 24px;
+    padding-top: 36px;
   }
-  /* The GitHub avatar is only 460px; at <=220px it stays sharp on 2x screens.
-     Set site.portrait to a larger photo (800px+) in public/img/ to replace it. */
-  .photo-wrap {
-    margin-top: 56px;
-    max-width: 220px;
+
+  .profile {
+    position: sticky;
+    top: 88px;
   }
   .photo {
     width: 100%;
@@ -56,22 +112,137 @@ import { url } from '../lib/posts';
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
   }
-  .lead {
-    font-size: 1.25rem;
-    color: var(--text-muted);
+  .facts {
+    margin: 16px 0 0;
+    border-top: 1px solid var(--border);
   }
-  .loc {
+  .facts div {
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .facts dt {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    padding-top: 2px;
+  }
+  .facts dd {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+  .follow {
+    display: flex;
+    gap: 8px;
+    margin: 16px 0 0;
+  }
+
+  .eyebrow {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
+    margin: 0 0 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
   }
-  @media (max-width: 760px) {
+  .main .page-title {
+    margin: 0 0 14px;
+    font-size: clamp(2rem, 4vw, 2.6rem);
+  }
+  .intro {
+    margin: 0 0 32px;
+    max-width: 62ch;
+    font-family: var(--font-serif);
+    font-size: 21px;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+
+  .subjects {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 32px;
+  }
+  .subject {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px 18px;
+    border-top: 3px solid var(--cat, var(--text-faint));
+  }
+  .subject-title {
+    font-weight: 700;
+  }
+  .subject-desc {
+    font-size: 0.92rem;
+    color: var(--text-muted);
+    flex: 1;
+  }
+  .subject-count {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+  .subject:hover .subject-title {
+    color: var(--accent);
+  }
+
+  .principles {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .principles li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.95rem;
+    color: var(--text-muted);
+  }
+  .principles strong {
+    color: var(--text);
+  }
+  .no {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    font-weight: 600;
+    color: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  @media (max-width: 860px) {
     .about {
       grid-template-columns: 1fr;
-      gap: 0;
+      gap: 28px;
+      padding-top: 24px;
     }
-    .photo-wrap {
-      max-width: 200px;
+    .profile {
+      position: static;
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .facts {
+      margin: 0;
+    }
+    .follow {
+      grid-column: 1 / -1;
+      margin: 0;
+    }
+    .subjects,
+    .principles {
+      grid-template-columns: 1fr;
     }
   }
 </style>
