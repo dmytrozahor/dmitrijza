@@ -7,7 +7,8 @@
 // - without one, the post is announced only if its front-matter has `telegram: true`;
 // - photos: `telegramPhotos` (paths relative to the Markdown file), else the cover and the images in the text.
 //   The text comes first with the photos below it (an album, or one photo); without photos, the text with the link preview below.
-// - `telegramCaption` replaces the default bold title + description and is sent exactly as written.
+// - layout: category label, bold title, italic description, a "Read in full" link and hashtags from `tags`
+//   (see formatPost); `telegramCaption` replaces the title and description, keeping its paragraphs.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -146,6 +147,65 @@ async function telegram(method, fields, photos = [], singleField) {
 
 const CAPTION_LIMIT = 1024;
 
+// Message layout (HTML parse mode), the same for every post:
+//   <category label>
+//   <b>Title</b>
+//   <i>lead</i>           (description, or the custom `telegramCaption` as plain paragraphs)
+//   Read in full ->       (a link, not a bare URL)
+//   #tag #tag             (from `tags`, max 5)
+const LABELS = {
+  uk: { articles: 'Стаття', blog: 'Блог', more: 'Читати повністю →' },
+  en: { articles: 'Article', blog: 'Blog', more: 'Read in full →' },
+};
+const CATEGORY = {
+  uk: { mathematics: 'Математика', programming: 'Програмування', personal: 'Поза кодом' },
+  en: { mathematics: 'Mathematics', programming: 'Programming', personal: 'Beyond code' },
+};
+const SKIP_TAGS = new Set(['personal']);
+const hashtag = (t) => {
+  const h = String(t).normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '');
+  return h && !/^\d+$/.test(h) ? `#${h}` : '';
+};
+
+function formatPost(post, collection, link, slug) {
+  const lang = post.lang === 'uk' ? 'uk' : 'en';
+  const L = LABELS[lang];
+  const category = post.data.category && CATEGORY[lang][post.data.category];
+  const label = `${collection === 'blog' ? '✍️' : '📄'} ${L[collection] ?? ''}${category ? ` · ${category}` : ''}`;
+  const title = `<b>${escapeHtml(post.data.title ?? slug)}</b>`;
+  const more = `<a href="${escapeHtml(link)}">${L.more}</a>`;
+  const tags = [...new Set((post.data.tags ?? []).filter((t) => !SKIP_TAGS.has(t)).map(hashtag).filter(Boolean))]
+    .slice(0, 5)
+    .join(' ');
+
+  let lead;
+  if (post.data.telegramCaption) {
+    // A custom caption keeps its paragraphs; its first paragraph is set in bold as a kicker
+    // when it is a short line (like "ALTER BLEIBT!").
+    // Paragraphs that only point to the site are dropped: the "Read in full" link replaces them.
+    const paras = String(post.data.telegramCaption)
+      .trim()
+      .split(/\n\s*\n/)
+      .filter((p) => !p.includes(SITE_URL))
+      .map((p) => escapeHtml(p.trim()));
+    if (paras.length > 1 && paras[0].length <= 40 && !paras[0].includes('\n')) paras[0] = `<b>${paras[0]}</b>`;
+    lead = paras.join('\n\n');
+  } else {
+    lead = post.data.description ? `<i>${escapeHtml(post.data.description)}</i>` : '';
+  }
+
+  const head = post.data.telegramCaption ? [label] : [label, title];
+  const parts = (l) => [head.join('\n'), l, more, tags].filter(Boolean).join('\n\n');
+  let text = parts(lead);
+  if (text.length > CAPTION_LIMIT && !post.data.telegramCaption && post.data.description) {
+    // Shorten the description so the whole post still fits under the photos as one caption.
+    const plain = escapeHtml(post.data.description);
+    const room = Math.max(0, plain.length - (text.length - CAPTION_LIMIT) - 1);
+    text = parts(`<i>${plain.slice(0, room).replace(/&[^;]*$/, '').trimEnd()}…</i>`);
+  }
+  return text;
+}
+
 async function announce({ text, link, photos }) {
   const fits = text.length <= CAPTION_LIMIT;
   // Text first, photos below it (Bot API 7.4+: show_caption_above_media).
@@ -209,18 +269,7 @@ for (const { collection, name, slug } of posts.values()) {
   }
 
   const link = `${SITE_URL}/${collection}/${slug}/` + (chosen.lang === 'en' ? '' : `?lang=${chosen.lang}`);
-  let text;
-  if (chosen.data.telegramCaption) {
-    // A custom caption is sent exactly as written; the link is added only if it isn't in it.
-    const custom = escapeHtml(chosen.data.telegramCaption);
-    text = custom.includes(link) ? custom : `${custom}\n\n${link}`;
-  } else {
-    const title = `<b>${escapeHtml(chosen.data.title ?? slug)}</b>`;
-    let description = escapeHtml(chosen.data.description ?? '');
-    const room = CAPTION_LIMIT - title.length - link.length - 4;
-    if (description.length > room) description = `${description.slice(0, Math.max(0, room - 1))}…`;
-    text = [title, description, link].filter(Boolean).join('\n\n');
-  }
+  let text = formatPost(chosen, collection, link, slug);
 
   // Optional: link through Telegram Instant View (repository variable TELEGRAM_IV_RHASH, see README.md).
   // Instant View reads the page without JavaScript, so posts in several languages link to their
@@ -229,7 +278,7 @@ for (const { collection, name, slug } of posts.values()) {
   if (rhash) {
     const page = variants.length > 1 ? `${SITE_URL}/${collection}/${slug}/${chosen.lang}/` : `${SITE_URL}/${collection}/${slug}/`;
     const ivLink = `https://t.me/iv?url=${encodeURIComponent(page)}&rhash=${encodeURIComponent(rhash)}`;
-    text = text.split(link).join(escapeHtml(ivLink));
+    text = text.split(escapeHtml(link)).join(escapeHtml(ivLink));
   }
 
   console.log(`${collection}/${slug} (${chosen.lang}):`);
