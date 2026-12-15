@@ -25,6 +25,8 @@ const schema = ({ image }: SchemaContext) =>
     telegram: z.boolean().optional(),
     // Custom Telegram caption (plain text); defaults to title + description.
     telegramCaption: z.string().optional(),
+    // Photos for the Telegram album (paths relative to this file, max 10); default: cover + images in the text.
+    telegramPhotos: z.array(z.string()).max(10).optional(),
     // Extra search keywords (meta keywords and JSON-LD), on top of tags.
     keywords: z.array(z.string()).optional(),
     // Where the post is about: adds geo meta tags and a schema.org Place.

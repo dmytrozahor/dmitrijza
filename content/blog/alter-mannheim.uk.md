@@ -17,6 +17,11 @@ place:
   lat: 49.4956
   lon: 8.4739
 visited: 2026-12-12
+telegramPhotos:
+  - ./images/alter-linocuts.jpg
+  - ./images/alter-stage.jpg
+  - ./images/alter-plane-trees.jpg
+  - ./images/alter-yard.jpg
 telegramCaption: |
   був в ALTER біля Alte Feuerwache
   глінтвейн по 3 євро, гурт грає просто в червоних дверях, платани, жовті табуретки, і я купив дві ліногравюри які тепер висять у мене вдома
