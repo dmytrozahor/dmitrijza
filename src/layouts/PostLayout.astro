@@ -63,6 +63,7 @@ const alternates = multi
   langs={only ? [only] : post.variants.map((v) => v.lang)}
   canonicalUrl={only ? `${pageUrl.href}?lang=${only}` : undefined}
   noindex={Boolean(only)}
+  readingProgress
   alternates={alternates}
   keywords={[...new Set([...(post.data.keywords ?? []), ...tags])]}
   geo={place && {
@@ -80,7 +81,7 @@ const alternates = multi
           <div data-variant={v.lang} lang={v.lang}>
             <p class="meta">
               {category ? (
-                <a class="kind" href={categoryUrl(category.key)}>
+                <a class="kind cat" data-cat={category.key} href={categoryUrl(category.key)}>
                   {category.title}
                 </a>
               ) : (
@@ -187,6 +188,36 @@ const alternates = multi
 </Base>
 
 <script>
+  // Code blocks: a header bar with the language (from Shiki's data-language) and a Copy button.
+  for (const pre of document.querySelectorAll<HTMLPreElement>('.prose pre.astro-code')) {
+    const block = document.createElement('div');
+    block.className = 'code-block';
+    const head = document.createElement('div');
+    head.className = 'code-head';
+    const label = document.createElement('span');
+    const language = pre.dataset.language ?? '';
+    label.textContent = language && language !== 'plaintext' ? language : 'text';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'code-copy';
+    button.textContent = 'Copy';
+    button.setAttribute('aria-live', 'polite');
+    let timer: number | undefined;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(pre.querySelector('code')?.innerText ?? pre.innerText);
+        button.textContent = 'Copied';
+      } catch {
+        button.textContent = 'Press Ctrl+C';
+      }
+      clearTimeout(timer);
+      timer = window.setTimeout(() => (button.textContent = 'Copy'), 2000);
+    });
+    head.append(label, button);
+    pre.replaceWith(block);
+    block.append(head, pre);
+  }
+
   // Mark the active language link.
   const lang = document.documentElement.dataset.lang;
   for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-lang-link]')) {

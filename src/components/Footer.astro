@@ -1,53 +1,82 @@
 ---
-import Socials from './Socials.astro';
 import { site } from '../site.config';
+import { url } from '../lib/posts';
 ---
 
 <footer class="site-footer">
   <div class="container inner">
     <div>
       <p class="name">{site.name}</p>
-      <p class="meta">
-        {site.role} @ <a href={site.company.url}>{site.company.name}</a> · {site.location}
-      </p>
+      <p class="line">Evidence-based essays on maths, code and economics.</p>
     </div>
-    <Socials />
+    <nav class="links" aria-label="Footer">
+      <a href={url('/rss.xml')}>RSS</a>
+      <a href="https://t.me/gewdr" lang="uk">Telegram</a>
+      <a href={url('/about/')}>About</a>
+    </nav>
   </div>
-  <div class="container fine meta">
-    <span>© {new Date().getFullYear()} {site.name}</span>  </div>
+  <div class="container fine">
+    <p class="colophon">Set in Source Serif 4 and Inter. Built with Astro.</p>
+    <p class="copy">© {new Date().getFullYear()} {site.name}</p>
+  </div>
 </footer>
 
 <style>
-  .site-footer p a,
-  .fine a {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
   .site-footer {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--border-strong);
     margin-top: 96px;
-    padding-block: 36px 28px;
-    background: var(--bg-elev);
+    padding-block: 32px 28px;
   }
   .inner {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
     gap: 20px;
     flex-wrap: wrap;
   }
   .name {
-    font-weight: 700;
     margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
   }
-  .inner .meta {
+  .line {
     margin: 4px 0 0;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+  }
+  .links {
+    display: flex;
+    gap: 20px;
+    font-size: 0.95rem;
+  }
+  .links a {
+    color: var(--text-muted);
+  }
+  .links a:hover {
+    color: var(--text);
   }
   .fine {
     display: flex;
     justify-content: space-between;
+    align-items: baseline;
     gap: 12px;
     flex-wrap: wrap;
-    margin-top: 28px;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    color: var(--text-faint);
+  }
+  .fine p {
+    margin: 0;
+  }
+  .colophon {
+    font-family: var(--font-serif);
+    font-style: italic;
+  }
+  .copy {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
   }
 </style>

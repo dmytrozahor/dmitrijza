@@ -11,6 +11,7 @@ const links = [
   { href: '/about/', label: 'About' },
 ];
 
+const { readingProgress = false } = Astro.props as { readingProgress?: boolean };
 const current = Astro.url.pathname;
 const isActive = (href: string) => current.startsWith(url(href));
 ---
@@ -41,6 +42,7 @@ const isActive = (href: string) => current.startsWith(url(href));
       </ul>
     </nav>
   </div>
+  {readingProgress && <div class="read-progress" hidden aria-hidden="true"><span></span></div>}
 </header>
 
 <script>
@@ -53,6 +55,28 @@ const isActive = (href: string) => current.startsWith(url(href));
       localStorage.setItem('theme', dark ? 'dark' : 'light');
     } catch {}
   });
+
+  // Reading progress (posts only): a thin line under the header that fills as the article is read.
+  const progress = document.querySelector<HTMLElement>('.read-progress');
+  if (progress) {
+    const bar = progress.firstElementChild as HTMLElement;
+    let queued = false;
+    const update = () => {
+      queued = false;
+      const max = document.documentElement.scrollHeight - innerHeight;
+      bar.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 1})`;
+    };
+    const schedule = () => {
+      if (!queued) {
+        queued = true;
+        requestAnimationFrame(update);
+      }
+    };
+    progress.hidden = false;
+    update();
+    addEventListener('scroll', schedule, { passive: true });
+    addEventListener('resize', schedule);
+  }
 </script>
 
 <style>
@@ -130,11 +154,42 @@ const isActive = (href: string) => current.startsWith(url(href));
   .icon-moon {
     display: contents;
   }
-  nav a:hover,
+  /* Nav: muted links; the current section is underlined in the accent. */
+  nav a {
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+    transition:
+      color 0.15s,
+      border-color 0.15s;
+  }
+  nav a:hover {
+    color: var(--text);
+    text-decoration: none;
+  }
   nav a[aria-current='page'] {
     color: var(--text);
-    background: var(--accent-soft);
+    border-bottom-color: var(--accent);
     text-decoration: none;
+  }
+  .read-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--border);
+  }
+  .read-progress span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .read-progress span {
+      transition: transform 0.1s linear;
+    }
   }
   @media (max-width: 640px) {
     /* One row on phones: name stays for screen readers. */

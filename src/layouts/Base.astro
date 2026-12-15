@@ -36,6 +36,8 @@ interface Props {
   canonicalUrl?: string;
   /** Keep this page out of search results (links are still followed). */
   noindex?: boolean;
+  /** Show the reading-progress line under the header (articles and blog posts). */
+  readingProgress?: boolean;
 }
 
 const {
@@ -53,6 +55,7 @@ const {
   geo,
   canonicalUrl,
   noindex = false,
+  readingProgress = false,
 } = Astro.props;
 const hasCoords = geo?.lat !== undefined && geo?.lon !== undefined;
 const fullTitle = title ? `${title} · ${site.name}` : `${site.name} — ${site.role} at ${site.company.name}`;
@@ -148,7 +151,7 @@ const ld = (o: object) => JSON.stringify(o).replace(/</g, '\\u003c');
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <Header />
+    <Header readingProgress={readingProgress} />
     <main id="main">
       <slot />
     </main>

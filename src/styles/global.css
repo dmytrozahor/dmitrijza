@@ -233,14 +233,12 @@ a:hover {
   color: var(--text);
 }
 
+/* Cards are flat: no shadow, no lift. Hover only colours the border (and underlines the title, see PostCard). */
 .card {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  transition:
-    border-color 0.2s,
-    transform 0.2s,
-    box-shadow 0.2s;
+  transition: border-color 0.15s;
 }
 
 a.card {
@@ -257,6 +255,36 @@ a.card:hover {
   display: grid;
   gap: 18px;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+
+/* Category marker: a small coloured square before the category name (<span class="cat" data-cat="mathematics">). */
+.cat {
+  --cat: var(--text-faint);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.cat::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex: none;
+  background: var(--cat);
+}
+.cat[data-cat='mathematics'] {
+  --cat: var(--accent);
+}
+.cat[data-cat='programming'] {
+  --cat: #0e7490;
+}
+.cat[data-cat='economics'] {
+  --cat: #b45309;
+}
+:root[data-theme='dark'] .cat[data-cat='programming'] {
+  --cat: #22d3ee;
+}
+:root[data-theme='dark'] .cat[data-cat='economics'] {
+  --cat: #f59e0b;
 }
 
 .tag {
@@ -290,28 +318,56 @@ a.tag:hover {
   color: var(--text-faint);
 }
 
+/* Buttons: .btn is the outlined secondary, .btn-primary the one solid action per screen.
+   An optional <span class="arrow">→</span> nudges right on hover. */
 .btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 16px;
+  min-height: 44px;
+  padding: 11px 18px;
   border-radius: var(--radius);
   font-weight: 600;
   font-size: 0.95rem;
+  line-height: 1.2;
   border: 1px solid var(--border-strong);
   color: var(--text);
-  background: var(--bg-elev);
+  background: transparent;
+  transition:
+    border-color 0.15s,
+    color 0.15s,
+    background-color 0.15s;
 }
 
 .btn:hover {
   text-decoration: none;
   border-color: var(--accent);
+  color: var(--accent);
 }
 
 .btn-primary {
   background: var(--grad);
   border-color: transparent;
   color: #fff;
+}
+
+.btn-primary:hover {
+  background: var(--accent-strong);
+  border-color: transparent;
+  color: #fff;
+}
+
+.arrow {
+  display: inline-block;
+  transition: transform 0.15s;
+}
+
+a:hover .arrow {
+  transform: translateX(3px);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 /* ---------- Markdown prose ---------- */
@@ -391,21 +447,38 @@ a.tag:hover {
 }
 
 .prose a {
+  color: var(--accent);
   text-decoration: underline;
-  text-decoration-color: var(--border-strong);
+  text-decoration-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s;
 }
 
 .prose a:hover {
   text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
 }
 
+/* Quotations: serif italic with a thin rule. A closing paragraph starting with an em dash is the source. */
 .prose blockquote {
-  margin: 1.5em 0;
-  padding: 0.6em 1.2em;
-  border-left: 3px solid var(--border-strong);
+  margin: 1.6em 0;
+  padding: 0.1em 0 0.1em 20px;
+  border-left: 2px solid var(--border-strong);
   background: none;
   border-radius: 0;
+  color: var(--text);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 19px;
+  line-height: 1.55;
+}
+
+.prose blockquote figcaption,
+.prose blockquote .source {
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
@@ -417,9 +490,15 @@ a.tag:hover {
   font-family: var(--font-mono);
   font-size: 0.88em;
   background: var(--bg-elev);
-  border: 1px solid var(--border);
-  padding: 0.12em 0.4em;
-  border-radius: 6px;
+  border: 0;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+/* The opening paragraph of a post reads as a lede. */
+.post .prose > p:first-of-type {
+  font-size: 1.25rem;
+  line-height: 1.6;
 }
 
 .prose pre {
@@ -458,13 +537,29 @@ a.tag:hover {
   margin: 1.5em auto;
 }
 
+/* Section break: hairline, a centred section sign, hairline. */
 .prose hr {
   border: 0;
   height: 1px;
   background: var(--border);
   margin: 2.5em 0;
+  overflow: visible;
+  text-align: center;
 }
 
+.prose hr::after {
+  content: '§';
+  position: relative;
+  top: -0.6em;
+  padding: 0 14px;
+  background: var(--cue-bg);
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 1;
+  color: var(--text-faint);
+}
+
+/* Tables: open, no boxes or stripes; numbers line up. Right-align numeric columns with `---:` in Markdown. */
 .prose table {
   width: 100%;
   border-collapse: collapse;
@@ -472,17 +567,122 @@ a.tag:hover {
   font-size: 0.95rem;
   display: block;
   overflow-x: auto;
+  font-variant-numeric: tabular-nums;
 }
 
 .prose th,
 .prose td {
-  border: 1px solid var(--border);
-  padding: 8px 12px;
+  padding: 8px 16px 8px 0;
+  border-bottom: 1px solid var(--border);
   text-align: left;
 }
 
+.prose th:last-child,
+.prose td:last-child {
+  padding-right: 0;
+}
+
 .prose th {
-  background: var(--bg-elev);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  border-bottom-color: var(--border-strong);
+  vertical-align: bottom;
+}
+
+.prose th[align='right'],
+.prose td[align='right'] {
+  text-align: right;
+}
+
+.prose th[align='center'],
+.prose td[align='center'] {
+  text-align: center;
+}
+
+/* Footnotes (GFM): small accent reference numbers, and a quiet numbered list at the end. */
+.prose a[data-footnote-ref] {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  margin-left: 2px;
+}
+
+.prose .footnotes {
+  margin-top: 3em;
+  padding-top: 1em;
+  border-top: 1px solid var(--border);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.prose .footnotes ol {
+  list-style: none;
+  counter-reset: fn;
+  padding: 0;
+}
+
+.prose .footnotes li {
+  counter-increment: fn;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+}
+
+.prose .footnotes li::before {
+  content: counter(fn);
+  font-family: var(--font-mono);
+  color: var(--text-faint);
+}
+
+.prose .footnotes li > * {
+  grid-column: 2;
+  margin: 0 0 0.4em;
+}
+
+/* Code blocks get a header bar with the language and a Copy button (script in PostLayout.astro). */
+.prose .code-block {
+  margin: 1.5em 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--code-bg);
+  overflow: hidden;
+}
+
+.prose .code-block > pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.prose .code-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px 6px 16px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.prose .code-copy {
+  font: inherit;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.prose .code-copy:hover {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 /* ---------- Math-article building blocks (usable as raw HTML in Markdown) ---------- */
