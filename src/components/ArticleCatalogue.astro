@@ -1,8 +1,14 @@
 ---
+import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
+import Mark from './Mark.astro';
+import Illustration from './Illustration.astro';
 import { categories, categoryKeys } from '../site.config';
+import { langInfo } from '../i18n';
 import {
   ARTICLES_PER_PAGE,
+  formatDate,
+  type ArticleView,
   articlePageCount,
   articlePageUrl,
   categoryUrl,
@@ -15,19 +21,24 @@ import {
   type Post,
 } from '../lib/posts';
 
-// The articles catalogue, one page of it: /articles/ (page 1) and /articles/page/<n>/.
+// The articles catalogue, one page of it, in one of two views:
+// tiles (default) at /articles/ and /articles/page/<n>/, list at /articles/list/ and /articles/list/page/<n>/.
 interface Props {
   page: number;
+  view: ArticleView;
 }
-const { page } = Astro.props;
+const { page, view } = Astro.props;
 
 const posts = await getPosts('articles');
 const total = posts.length;
 const pages = articlePageCount(total);
 const first = (page - 1) * ARTICLES_PER_PAGE;
 const shown = posts.slice(first, first + ARTICLES_PER_PAGE);
-const prevHref = page > 1 ? articlePageUrl(page - 1) : undefined;
-const nextHref = page < pages ? articlePageUrl(page + 1) : undefined;
+const prevHref = page > 1 ? articlePageUrl(page - 1, view) : undefined;
+const nextHref = page < pages ? articlePageUrl(page + 1, view) : undefined;
+const other: ArticleView = view === 'tiles' ? 'list' : 'tiles';
+// The same page in each view, for the toggle and the redirect script.
+const viewHref = { tiles: url(articlePageUrl(page, 'tiles')), list: url(articlePageUrl(page, 'list')) };
 
 // Share of each section, for the bar in the header and the filter counts.
 const sections = categoryKeys.map((key) => ({
@@ -58,12 +69,49 @@ shown.forEach((post, i) => {
   description="Long-form articles on mathematics, programming and beyond."
   prevHref={prevHref}
   nextHref={nextHref}
+  noindex={view === 'list'}
+  canonicalUrl={view === 'list' ? new URL(viewHref.tiles, Astro.site).href : undefined}
 >
+  <!-- The chosen view is remembered; switch before the first paint so the page does not flash.
+       ?view=list or ?view=tiles overrides the stored choice. -->
+  <script is:inline slot="head" define:vars={{ view, other, otherHref: viewHref[other] }}>
+    try {
+      var asked = new URLSearchParams(location.search).get('view');
+      if (asked === 'list' || asked === 'tiles') localStorage.setItem('articles-view', asked);
+      var want = asked || localStorage.getItem('articles-view');
+      if (want === other) {
+        var q = new URLSearchParams(location.search);
+        q.delete('view');
+        var rest = q.toString();
+        location.replace(otherHref + (rest ? '?' + rest : '') + location.hash);
+      }
+    } catch (e) {}
+  </script>
+
   <section class="head">
     <div class="container head-inner">
       <div>
         <p class="eyebrow">Index of articles</p>
-        <h1 class="page-title">Articles</h1>
+        <div class="title-row">
+          <h1 class="page-title">Articles</h1>
+          <nav class="views" aria-label="View">
+            <a href={viewHref.tiles} data-view="tiles" aria-current={view === 'tiles' ? 'true' : undefined}>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1" />
+                <rect x="9" y="1.5" width="5.5" height="5.5" rx="1" />
+                <rect x="1.5" y="9" width="5.5" height="5.5" rx="1" />
+                <rect x="9" y="9" width="5.5" height="5.5" rx="1" />
+              </svg>
+              Tiles
+            </a>
+            <a href={viewHref.list} data-view="list" aria-current={view === 'list' ? 'true' : undefined}>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <path d="M1.5 3h13M1.5 8h13M1.5 13h13" />
+              </svg>
+              List
+            </a>
+          </nav>
+        </div>
         <p class="intro">Long-form writing in three sections: mathematics, programming, and essays beyond code.</p>
       </div>
       <figure class="share" aria-label="Articles by section">
@@ -88,7 +136,7 @@ shown.forEach((post, i) => {
       <p class="filter-label">Section</p>
       <ul class="filter-list">
         <li>
-          <a href={url('/articles/')} aria-current="page">
+          <a href={viewHref[view]} aria-current="page">
             All <span>{total}</span>
           </a>
         </li>
@@ -132,8 +180,60 @@ shown.forEach((post, i) => {
       </a>
     </aside>
 
-    <div class="table" role="table" aria-label="All articles">
-      <div class="thead" role="row">
+    <div class="results">
+    {
+      view === 'tiles' && (
+        <ul class="tiles" aria-label="Articles">
+          {shown.map((post, i) => {
+            const minutes = readingTime(post.body);
+            return (
+              <li data-min={minutes} data-cat={post.data.category}>
+                <a class="tile" href={postUrl(post)} lang={post.lang}>
+                  <div class="tile-media" data-cat={post.data.category}>
+                    {post.data.cover ? (
+                      <Image
+                        src={post.data.cover}
+                        alt=""
+                        widths={[400, 640]}
+                        sizes="(max-width: 640px) 100vw, (max-width: 1000px) 50vw, 400px"
+                        loading={i < 3 ? 'eager' : 'lazy'}
+                      />
+                    ) : post.data.illustration ? (
+                      <div class="tile-fallback tile-ill" aria-hidden="true">
+                        <Illustration name={post.data.illustration} />
+                      </div>
+                    ) : (
+                      <div class="tile-fallback" aria-hidden="true">
+                        <Mark bare size={48} class="tile-mark" />
+                      </div>
+                    )}
+                  </div>
+                  <div class="tile-body">
+                    <p class="tile-cat">
+                      <span class="cat" data-cat={post.data.category}>
+                        {categories[post.data.category].title}
+                      </span>
+                    </p>
+                    <h2 class="tile-title">
+                      {post.data.title}
+                      {langBadge(post) && <span class="lang-badge">{langBadge(post)}</span>}
+                    </h2>
+                    <p class="tile-dek">{post.data.description}</p>
+                    <p class="tile-meta">
+                      <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date, langInfo[post.lang].locale)}</time>
+                      <span>{minutes} min</span>
+                    </p>
+                  </div>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )
+    }
+    {
+      view === 'list' && (
+    <div class="table" role="table" aria-label="All articles">      <div class="thead" role="row">
         <span role="columnheader">No.</span>
         <span role="columnheader">Title</span>
         <span role="columnheader">Section</span>
@@ -168,6 +268,9 @@ shown.forEach((post, i) => {
           </div>
         ))
       }
+    </div>
+      )
+    }
       <p class="empty" hidden>No articles of that length on this page.</p>
       <p class="page-note" hidden>
         The length filter applies to this page only. Clear it to page through all {total} articles.
@@ -187,7 +290,7 @@ shown.forEach((post, i) => {
             <ol>
               {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
                 <li>
-                  <a href={url(articlePageUrl(n))} aria-current={n === page ? 'page' : undefined} aria-label={`Page ${n}`}>
+                  <a href={url(articlePageUrl(n, view))} aria-current={n === page ? 'page' : undefined} aria-label={`Page ${n}`}>
                     {n}
                   </a>
                 </li>
@@ -210,8 +313,17 @@ shown.forEach((post, i) => {
 </Base>
 
 <script>
-  // Length filter (JavaScript only): narrows the rows on this page. The section links open the section pages.
-  const rows = [...document.querySelectorAll<HTMLElement>('.catalogue .row')];
+  // Remember the view the reader picks.
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('.views [data-view]')) {
+    a.addEventListener('click', () => {
+      try {
+        localStorage.setItem('articles-view', a.dataset.view ?? 'tiles');
+      } catch {}
+    });
+  }
+
+  // Length filter (JavaScript only): narrows the tiles or rows on this page. The section links open the section pages.
+  const rows = [...document.querySelectorAll<HTMLElement>('.catalogue [data-min]')];
   const groups = [...document.querySelectorAll<HTMLElement>('.catalogue .group')];
   const empty = document.querySelector<HTMLElement>('.catalogue .empty');
   const note = document.querySelector<HTMLElement>('.catalogue .page-note');
@@ -547,4 +659,169 @@ shown.forEach((post, i) => {
       white-space: normal;
     }
   }
-</style>
+  /* View toggle */
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .views {
+    display: inline-flex;
+    padding: 3px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+  }
+  .views a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: calc(var(--radius) - 2px);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .views a:hover {
+    text-decoration: none;
+    color: var(--text);
+  }
+  .views a[aria-current='true'] {
+    background: var(--text);
+    color: var(--bg);
+  }
+  .views svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+
+  /* Tiles */
+  .tiles {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .tiles li[hidden] {
+    display: none;
+  }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-card, var(--bg));
+    color: var(--text);
+    transition: border-color 0.15s;
+  }
+  .tile:hover {
+    text-decoration: none;
+    border-color: var(--accent);
+  }
+  .tile-media {
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-top: 3px solid var(--cat, var(--text-faint));
+    background: var(--bg-elev);
+  }
+  .tile-media :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tile-media :global(img),
+    .tile-fallback {
+      transition: transform 0.3s;
+    }
+    .tile:hover .tile-media :global(img),
+    .tile:hover .tile-fallback {
+      transform: scale(1.02);
+    }
+  }
+  .tile-fallback {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    background-color: var(--bg-elev);
+    background-image: radial-gradient(color-mix(in srgb, var(--cat, var(--accent)) 16%, transparent) 1.2px, transparent 1.4px);
+    background-size: 14px 14px;
+  }
+  .tile-ill {
+    background: var(--ill-bg);
+  }
+  .tile-ill :global(.ill) {
+    height: 100%;
+    aspect-ratio: 3 / 2;
+    padding-block: 3%;
+  }
+  .tile-ill :global(.ill svg) {
+    height: 100%;
+  }
+  .tile-fallback :global(.tile-mark) {
+    color: var(--cat, var(--accent));
+    opacity: 0.35;
+  }
+  .tile-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 12px 16px 14px;
+  }
+  .tile-cat {
+    margin: 0 0 4px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+  .tile-title {
+    margin: 0 0 6px;
+    font-size: 1.1rem;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+  .tile:hover .tile-title {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent) 50%, transparent);
+    text-underline-offset: 4px;
+  }
+  .tile-dek {
+    margin: 0 0 10px;
+    font-family: var(--font-serif);
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .tile-meta {
+    display: flex;
+    margin: auto 0 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+  .tile-meta span::before {
+    content: '·';
+    margin: 0 8px;
+  }
+  @media (max-width: 1000px) {
+    .tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    .tiles {
+      grid-template-columns: 1fr;
+    }
+  }</style>

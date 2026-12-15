@@ -64,10 +64,14 @@ export function categoryOf(post: Variant) {
   return { key, ...categories[key] };
 }
 
-/** Articles per page on /articles/ (page 1) and /articles/page/<n>/. */
+/** Articles per page, in both views: tiles at /articles/(page/<n>/), list at /articles/list/(page/<n>/). */
 export const ARTICLES_PER_PAGE = 6;
 export const articlePageCount = (total: number) => Math.max(1, Math.ceil(total / ARTICLES_PER_PAGE));
-export const articlePageUrl = (page: number) => (page <= 1 ? '/articles/' : `/articles/page/${page}/`);
+export type ArticleView = 'tiles' | 'list';
+export const articlePageUrl = (page: number, view: ArticleView = 'tiles') => {
+  const base = view === 'list' ? '/articles/list/' : '/articles/';
+  return page <= 1 ? base : `${base}page/${page}/`;
+};
 
 export function readingTime(body = ''): number {
   return Math.max(1, Math.round(body.split(/\s+/).filter(Boolean).length / 220));

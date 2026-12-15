@@ -17,7 +17,8 @@ export default defineConfig({
   integrations: [
     sitemap({
       // Leave out the single-language pages (/<slug>/<lang>/); they are noindex and point to ?lang=.
-      filter: (page) => !/\/(articles|blog)\/[^/]+\/(en|uk)\/$/.test(page),
+      // Leave out per-language alias pages and the list view of /articles/ (noindex; the tiles are canonical).
+      filter: (page) => !/\/(articles|blog)\/[^/]+\/(en|uk)\/$/.test(page) && !/\/articles\/list\//.test(page),
       // <lastmod>: a post's `updated ?? date`; other pages the build time.
       serialize(item) {
         const pathname = new URL(item.url).pathname.replace(process.env.BASE ?? '', '') || '/';

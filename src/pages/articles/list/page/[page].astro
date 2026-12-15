@@ -1,0 +1,14 @@
+---
+// Pages 2..n of the list view.
+import ArticleCatalogue from '../../../../components/ArticleCatalogue.astro';
+import { articlePageCount, getPosts } from '../../../../lib/posts';
+
+export async function getStaticPaths() {
+  const pages = articlePageCount((await getPosts('articles')).length);
+  return Array.from({ length: pages - 1 }, (_, i) => ({ params: { page: String(i + 2) }, props: { page: i + 2 } }));
+}
+
+const { page } = Astro.props;
+---
+
+<ArticleCatalogue page={page} view="list" />

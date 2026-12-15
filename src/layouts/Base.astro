@@ -155,6 +155,7 @@ const ld = (o: object) => JSON.stringify(o).replace(/</g, '\\u003c');
     <meta name="twitter:image" content={ogImage} />
     {ldBlocks.map((o) => <script type="application/ld+json" set:html={ld(o)} />)}
 
+    <slot name="head" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
