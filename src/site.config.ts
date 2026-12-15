@@ -10,7 +10,7 @@ export const site = {
   // Telegram channel the site's posts go to (the workflow posts there via the TELEGRAM_CHAT_ID secret).
   // Fill in once the channel exists, e.g. { channel: '@mychannel', url: 'https://t.me/mychannel', note: 'in Ukrainian' }.
   // While empty, the Telegram links in the footer and on the blog page are hidden.
-  telegram: { channel: '', url: '', note: '' },
+  telegram: { channel: '@wellpaka', url: 'https://t.me/wellpaka', note: 'in Ukrainian' },
   description:
     'Personal site of Dmytro Zahorodnii, Full-stack Java Developer at EnBW. Articles on mathematics, programming and more.',
 

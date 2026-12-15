@@ -25,18 +25,20 @@ out.
 
 To turn it on:
 
-The site posts to its own channel, separate from any personal one.
+The site posts to its own channel, [@wellpaka](https://t.me/wellpaka), separate from any personal one.
+`public/telegram-avatar.png` is the alpaca in high resolution, made for the channel picture (Telegram crops it
+to a circle).
 
-1. In Telegram, create the channel for the site's posts. `public/telegram-avatar.png` is the alpaca in high
-   resolution, made for the channel picture (Telegram crops it to a circle).
+1. The channel exists: @wellpaka.
 2. Talk to [@BotFather](https://t.me/BotFather), send `/newbot` and copy the bot token.
-3. Add the bot to the new channel as an administrator allowed to post messages.
+3. Add the bot to @wellpaka as an administrator allowed to post messages.
 4. In this repository on GitHub: **Settings → Secrets and variables → Actions → New repository secret**, add
    - `TELEGRAM_BOT_TOKEN`: the token from step 2,
-   - `TELEGRAM_CHAT_ID`: the new channel's `@username`, or its numeric id (starts with `-100`) for a private channel.
-5. In `src/site.config.ts`, fill in `telegram` (`channel`, `url`, optional `note` such as "in Ukrainian"). This
-   shows the channel link in the footer and on the blog page; while it is empty they are hidden. For Instant
-   View, also uncomment the `channel:` line in `docs/telegram-instant-view.txt` with the same `@username`.
+   - `TELEGRAM_CHAT_ID`: `@wellpaka`.
+
+The channel is also set in `src/site.config.ts` (`telegram`: links in the footer and on the blog page; empty
+hides them) and in the `channel:` line of `docs/telegram-instant-view.txt`. Change all three places together if
+the channel ever moves.
 
 Until both secrets exist, the workflow only logs a notice and does nothing.
 
