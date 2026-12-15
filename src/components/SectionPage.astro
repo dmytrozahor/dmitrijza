@@ -381,9 +381,10 @@ const sectionOf = (p: Post) => categoryOf(p)?.title ?? kindLabel[p.collection];
   }
   .item-dek {
     margin-top: 1px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
     font-family: var(--font-serif);
     color: var(--text-muted);
   }

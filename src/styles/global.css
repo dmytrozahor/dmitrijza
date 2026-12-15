@@ -35,7 +35,15 @@
   --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-serif: 'Source Serif 4 Variable', 'Source Serif Pro', Georgia, 'Times New Roman', serif;
   --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
-  --max: 1080px;
+  /* Index pages use the wide container; article and blog posts keep the reading width. */
+  --max: 1320px;
+  --max-read: 1080px;
+}
+
+@media (min-width: 1600px) {
+  :root {
+    --max: 1440px;
+  }
 }
 
 :root[data-theme='dark'] {
@@ -149,7 +157,11 @@ a:hover {
   width: 100%;
   max-width: var(--max);
   margin-inline: auto;
-  padding-inline: 20px;
+  padding-inline: clamp(20px, 3vw, 40px);
+}
+
+.container.read {
+  max-width: var(--max-read);
 }
 
 .visually-hidden {
