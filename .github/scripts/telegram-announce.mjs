@@ -119,7 +119,7 @@ for (const { collection, name, slug } of posts.values()) {
   // `telegramCaption` in the front-matter replaces the default title + description text.
   const custom = chosen.data.telegramCaption ? escapeHtml(chosen.data.telegramCaption).slice(0, 1020 - link.length) : '';
   const caption = custom
-    ? `${custom}\n\n${link}`
+    ? custom.includes(link) ? custom : `${custom}\n\n${link}`
     : [title, escapeHtml(description), link].filter(Boolean).join('\n\n');
   try {
     try {

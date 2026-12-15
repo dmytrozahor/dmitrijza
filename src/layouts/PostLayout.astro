@@ -122,7 +122,7 @@ const alternates = multi
 
     {
       cover ? (
-        <Image class="cover" src={cover} alt={coverAlt} widths={[640, 1080, 1600]} sizes="(max-width: 1100px) 100vw, 1080px" loading="eager" fetchpriority="high" />
+        <Image class:list={['cover', { 'cover-portrait': cover.height > cover.width }]} src={cover} alt={coverAlt} widths={[640, 1080, 1600]} sizes="(max-width: 1100px) 100vw, 1080px" loading="eager" fetchpriority="high" />
       ) : (
         illustration && (
           <div class="cover cover-ill">
@@ -281,6 +281,15 @@ const alternates = multi
     object-fit: cover;
     border-radius: var(--radius-lg);
     border: 1px solid var(--border);
+  }
+  /* Tall photos (e.g. prints) are shown whole instead of cropped to a strip. */
+  .post :global(.cover.cover-portrait) {
+    width: auto;
+    max-width: 100%;
+    max-height: 80vh;
+    aspect-ratio: auto;
+    object-fit: contain;
+    margin-inline: auto;
   }
   .cover-ill {
     display: grid;
