@@ -76,12 +76,23 @@ const ld = (o: object) => JSON.stringify(o).replace(/</g, '\\u003c');
         if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
       } catch {}
       // Pick the language version from ?lang= before first paint. Unknown values keep the default.
+      // Accepts any case and common aliases (ukr, ua, uk-UA, uk_UA, eng, en-GB, ...).
       try {
         var root = document.documentElement;
-        var wanted = new URLSearchParams(location.search).get('lang');
-        if (wanted && root.dataset.langs.split(' ').indexOf(wanted) >= 0) {
-          root.dataset.lang = wanted;
-          root.lang = wanted;
+        var params = new URLSearchParams(location.search);
+        var raw = params.get('lang');
+        if (raw) {
+          var code = raw.trim().toLowerCase().split(/[-_]/)[0];
+          var aliases = { ukr: 'uk', ua: 'uk', eng: 'en' };
+          var wanted = aliases[code] || code;
+          if (root.dataset.langs.split(' ').indexOf(wanted) >= 0) {
+            root.dataset.lang = wanted;
+            root.lang = wanted;
+            if (raw !== wanted) {
+              params.set('lang', wanted);
+              history.replaceState(history.state, '', location.pathname + '?' + params + location.hash);
+            }
+          }
         }
       } catch {}
     </script>
