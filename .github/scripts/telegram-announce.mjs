@@ -172,7 +172,9 @@ async function announce({ text, link, photos }) {
   }
 }
 
-const base = await previousDeploySha();
+// A manual run (workflow_dispatch) can name the commit to compare from, e.g. to post again what a run
+// without secrets skipped.
+const base = process.env.BASE_SHA?.trim() ? git('rev-parse', process.env.BASE_SHA.trim()) : await previousDeploySha();
 const added = git('diff', '--name-only', '--diff-filter=A', base, HEAD_SHA, '--', 'content/articles', 'content/blog')
   .split('\n')
   .filter((f) => /^content\/(articles|blog)\/.+\.md$/.test(f));

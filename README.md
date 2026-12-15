@@ -40,7 +40,9 @@ The channel is also set in `src/site.config.ts` (`telegram`: links in the footer
 hides them) and in the `channel:` line of `docs/telegram-instant-view.txt`. Change all three places together if
 the channel ever moves.
 
-Until both secrets exist, the workflow only logs a notice and does nothing.
+Until both secrets exist, the workflow only logs a notice and does nothing. To post what it skipped, run it by
+hand: **Actions → Post new articles to Telegram → Run workflow**, with the commit to count from (posts added
+after it are announced).
 
 ## Telegram Instant View
 

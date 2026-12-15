@@ -8,6 +8,13 @@ on:
     workflows: ['Deploy site to GitHub Pages']
     types: [completed]
     branches: [main]
+  # Manual run (Actions tab → "Post new articles to Telegram" → Run workflow): announces posts added on main
+  # since the given commit, e.g. after setting the secrets late.
+  workflow_dispatch:
+    inputs:
+      since:
+        description: 'Announce posts added after this commit (SHA)'
+        required: true
 
 permissions:
   contents: read
@@ -18,12 +25,12 @@ concurrency:
 
 jobs:
   announce:
-    if: github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
 
       - name: Announce new posts
@@ -31,7 +38,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           GH_TOKEN: ${{ github.token }}
-          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          BASE_SHA: ${{ inputs.since }}
           REPO: ${{ github.repository }}
           WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
           RUN_ID: ${{ github.event.workflow_run.id }}
