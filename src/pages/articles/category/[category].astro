@@ -1,8 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import PostIndex from '../../../components/PostIndex.astro';
-import CategoryNav from '../../../components/CategoryNav.astro';
-import PageHero from '../../../components/PageHero.astro';
+import SectionPage from '../../../components/SectionPage.astro';
 import { categories, categoryKeys } from '../../../site.config';
 import { getPosts } from '../../../lib/posts';
 
@@ -11,17 +9,18 @@ export function getStaticPaths() {
 }
 
 const { category } = Astro.props;
-const { title, description, kicker, subtitle, illustration } = categories[category];
+const { title, description } = categories[category];
 const all = await getPosts('articles');
-const posts = all.filter((p) => p.collection === 'articles' && p.data.category === category);
+const posts = all.filter((p) => p.data.category === category);
 ---
 
 <Base title={`${title} · Articles`} description={description}>
-  <div class="container">
-    <PageHero kicker={kicker} title={title} subtitle={subtitle} illustration={illustration}>
-      <p>{description}</p>
-    </PageHero>
-    <CategoryNav articles={all} active={category} />
-    <PostIndex posts={posts} />
-  </div>
+  <SectionPage
+    title={title}
+    description={description}
+    posts={posts}
+    category={category}
+    allArticles={all}
+    crumbs={[{ label: 'Articles', href: '/articles/' }, { label: title }]}
+  />
 </Base>

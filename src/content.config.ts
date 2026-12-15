@@ -23,6 +23,10 @@ const schema = ({ image }: SchemaContext) =>
     lang: z.enum(langs).optional(),
     // Telegram auto-post: false opts out; true posts even without a Ukrainian version.
     telegram: z.boolean().optional(),
+    // Section pages: `start: true` pins the article as "Start here" (else the oldest one is used), and
+    // `keyIdea` is the formula or phrase shown beside it (else the description).
+    start: z.boolean().optional(),
+    keyIdea: z.string().optional(),
     // Custom Telegram caption (plain text); defaults to title + description.
     telegramCaption: z.string().optional(),
     // Photos for the Telegram album (paths relative to this file, max 10); default: cover + images in the text.

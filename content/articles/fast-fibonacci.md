@@ -4,6 +4,7 @@ description: 'Why the naive Fibonacci is exponential, how a 2×2 matrix turns it
 date: 2026-10-02
 category: mathematics
 illustration: math
+keyIdea: 'F₂ₖ = Fₖ · (2Fₖ₊₁ − Fₖ)'
 tags: [algorithms, linear algebra, java]
 ---
 

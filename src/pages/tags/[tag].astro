@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
-import PostIndex from '../../components/PostIndex.astro';
-import { getAllPosts, slugifyTag } from '../../lib/posts';
+import SectionPage from '../../components/SectionPage.astro';
+import { getAllPosts, getPosts, slugifyTag } from '../../lib/posts';
 
 export async function getStaticPaths() {
   const posts = await getAllPosts();
@@ -14,12 +14,15 @@ export async function getStaticPaths() {
 }
 
 const { name, posts } = Astro.props;
+const articles = await getPosts('articles');
 ---
 
 <Base title={`#${name}`} description={`Articles and blog posts tagged ${name}.`}>
-  <div class="container">
-    <h1 class="page-title"><span class="grad-text">#{name}</span></h1>
-    <p class="page-intro">{posts.length} {posts.length === 1 ? 'post' : 'posts'} tagged “{name}”.</p>
-    <PostIndex posts={posts} showKind />
-  </div>
+  <SectionPage
+    title={`#${name}`}
+    description={`${posts.length} ${posts.length === 1 ? 'piece' : 'pieces'} tagged “${name}”, from the articles and the blog.`}
+    posts={posts}
+    allArticles={articles}
+    crumbs={[{ label: 'Topics', href: '/tags/' }, { label: `#${name}` }]}
+  />
 </Base>
