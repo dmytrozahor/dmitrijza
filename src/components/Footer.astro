@@ -7,7 +7,9 @@ import { url } from '../lib/posts';
   <div class="container inner">
     <div>
       <p class="name">{site.name}</p>
-      <p class="line">Evidence-based essays on maths, code and economics.</p>
+      <p class="line">
+        {site.role} @ <a href={site.company.url}>{site.company.name}</a> · {site.location}
+      </p>
     </div>
     <nav class="links" aria-label="Footer">
       <a href={url('/rss.xml')}>RSS</a>
@@ -45,6 +47,15 @@ import { url } from '../lib/posts';
     margin: 4px 0 0;
     color: var(--text-muted);
     font-size: 0.95rem;
+  }
+  .line a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 3px;
+  }
+  .line a:hover {
+    color: var(--accent);
   }
   .links {
     display: flex;
