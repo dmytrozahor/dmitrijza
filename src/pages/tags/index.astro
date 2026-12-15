@@ -1,0 +1,49 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getAllPosts, slugifyTag, url } from '../../lib/posts';
+
+const posts = await getAllPosts();
+const counts = new Map<string, number>();
+for (const t of posts.flatMap((p) => p.data.tags)) counts.set(t, (counts.get(t) ?? 0) + 1);
+const tags = [...counts].sort((a, b) => a[0].localeCompare(b[0]));
+---
+
+<Base title="Topics" description="Every topic on the site, with the number of articles and blog posts for each.">
+  <div class="container">
+    <h1 class="page-title">Topics</h1>
+    <p class="page-intro">{tags.length} topics across the articles and the blog.</p>
+    <ul class="topics">
+      {
+        tags.map(([tag, n]) => (
+          <li>
+            <a href={url(`/tags/${slugifyTag(tag)}/`)}>#{tag}</a>
+            <span>{n}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</Base>
+
+<style>
+  .topics {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    columns: 3 220px;
+    column-gap: 40px;
+  }
+  .topics li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    break-inside: avoid;
+  }
+  .topics span {
+    color: var(--text-faint);
+  }
+</style>
