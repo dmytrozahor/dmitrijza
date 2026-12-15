@@ -4,7 +4,7 @@ import Base from './Base.astro';
 import { Image } from 'astro:assets';
 import Illustration from '../components/Illustration.astro';
 import 'katex/dist/katex.min.css';
-import { ogImagePath, postLd } from '../lib/seo';
+import { ogImagePath, postLd, regionCode } from '../lib/seo';
 import { langInfo, t } from '../i18n';
 import {
   categoryOf,
@@ -29,6 +29,7 @@ const { title, description, date, updated, tags, cover, coverAlt, illustration }
 const indexHref = url(`/${post.collection}/`);
 const category = categoryOf(post);
 const multi = post.variants.length > 1;
+const place = post.data.place;
 
 // Every language version is rendered; a script in Base.astro picks the one to show (?lang=).
 const variants = await Promise.all(
@@ -54,6 +55,13 @@ const alternates = multi
   lang={post.lang}
   langs={post.variants.map((v) => v.lang)}
   alternates={alternates}
+  keywords={[...new Set([...(post.data.keywords ?? []), ...tags])]}
+  geo={place && {
+    lat: place.lat,
+    lon: place.lon,
+    placename: [place.name, place.locality].filter(Boolean).join(', '),
+    region: regionCode(place),
+  }}
 >
   <article class="container post">
     <header class="post-head">

@@ -29,6 +29,9 @@ interface Props {
   langs?: Lang[];
   /** Absolute URLs of each language version, for hreflang. */
   alternates?: { lang: Lang; href: string }[];
+  keywords?: string[];
+  /** Location the page is about: geo.* and ICBM meta tags. */
+  geo?: { lat?: number; lon?: number; placename?: string; region?: string };
 }
 
 const {
@@ -42,7 +45,10 @@ const {
   lang = defaultLang,
   langs = [lang],
   alternates = [],
+  keywords = [],
+  geo,
 } = Astro.props;
+const hasCoords = geo?.lat !== undefined && geo?.lon !== undefined;
 const fullTitle = title ? `${title} · ${site.name}` : `${site.name} — ${site.role} at ${site.company.name}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(url(image), Astro.site);
@@ -59,6 +65,11 @@ const ld = (o: object) => JSON.stringify(o).replace(/</g, '\\u003c');
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#fcfaff" />
+    {keywords.length > 0 && <meta name="keywords" content={keywords.join(', ')} />}
+    {hasCoords && <meta name="geo.position" content={`${geo!.lat};${geo!.lon}`} />}
+    {hasCoords && <meta name="ICBM" content={`${geo!.lat}, ${geo!.lon}`} />}
+    {geo?.placename && <meta name="geo.placename" content={geo.placename} />}
+    {geo?.region && <meta name="geo.region" content={geo.region} />}
     <script is:inline>
       // Apply the saved theme before first paint (light by default).
       try {

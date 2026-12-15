@@ -35,6 +35,43 @@ export function websiteLd(base: URL | undefined) {
   ];
 }
 
+type Place = NonNullable<Post['data']['place']>;
+
+// ISO 3166-2 codes for German states, so `region: Baden-Württemberg` yields geo.region DE-BW.
+const germanStates: Record<string, string> = {
+  'baden-württemberg': 'BW', bayern: 'BY', bavaria: 'BY', berlin: 'BE', brandenburg: 'BB', bremen: 'HB',
+  hamburg: 'HH', hessen: 'HE', hesse: 'HE', 'mecklenburg-vorpommern': 'MV', niedersachsen: 'NI',
+  'lower saxony': 'NI', 'nordrhein-westfalen': 'NW', 'north rhine-westphalia': 'NW', 'rheinland-pfalz': 'RP',
+  'rhineland-palatinate': 'RP', saarland: 'SL', sachsen: 'SN', saxony: 'SN', 'sachsen-anhalt': 'ST',
+  'saxony-anhalt': 'ST', 'schleswig-holstein': 'SH', thüringen: 'TH', thuringia: 'TH',
+};
+
+export function regionCode(place: Place): string | undefined {
+  if (place.regionCode) return place.regionCode;
+  const state = place.region && germanStates[place.region.toLowerCase()];
+  return state && /^(de|deu|germany|deutschland)$/i.test(place.country ?? '') ? `DE-${state}` : undefined;
+}
+
+export function placeLd(place: Place) {
+  return {
+    '@type': 'Place',
+    name: place.name,
+    ...(place.description && { description: place.description }),
+    address: {
+      '@type': 'PostalAddress',
+      ...(place.street && { streetAddress: place.street }),
+      ...(place.postalCode && { postalCode: place.postalCode }),
+      ...(place.locality && { addressLocality: place.locality }),
+      ...(place.region && { addressRegion: place.region }),
+      ...(place.country && { addressCountry: place.country }),
+    },
+    ...(place.lat !== undefined &&
+      place.lon !== undefined && {
+        geo: { '@type': 'GeoCoordinates', latitude: place.lat, longitude: place.lon },
+      }),
+  };
+}
+
 export function postLd(post: Post, base: URL | undefined) {
   const { title, description, date, updated, tags } = post.data;
   const pageUrl = abs(`/${post.collection}/${post.id}/`, base);
@@ -60,9 +97,22 @@ export function postLd(post: Post, base: URL | undefined) {
       image: abs(ogImagePath(post), base),
       mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl },
       url: pageUrl,
-      keywords: tags.join(', '),
+      keywords: [...new Set([...(post.data.keywords ?? []), ...tags])].join(', '),
       ...(category && { articleSection: category.title }),
       inLanguage: post.lang,
+      ...(post.data.place && { contentLocation: placeLd(post.data.place) }),
+      // Other language versions of the same post.
+      ...(post.variants.length > 1 && {
+        workTranslation: post.variants
+          .filter((v) => v.lang !== post.lang)
+          .map((v) => ({
+            '@type': 'BlogPosting',
+            headline: v.data.title,
+            description: v.data.description,
+            inLanguage: v.lang,
+            url: `${pageUrl}?lang=${v.lang}`,
+          })),
+      }),
     },
     {
       '@context': 'https://schema.org',

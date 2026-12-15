@@ -23,6 +23,29 @@ const schema = ({ image }: SchemaContext) =>
     lang: z.enum(langs).optional(),
     // Telegram auto-post: false opts out; true posts even without a Ukrainian version.
     telegram: z.boolean().optional(),
+    // Custom Telegram caption (plain text); defaults to title + description.
+    telegramCaption: z.string().optional(),
+    // Extra search keywords (meta keywords and JSON-LD), on top of tags.
+    keywords: z.array(z.string()).optional(),
+    // Where the post is about: adds geo meta tags and a schema.org Place.
+    place: z
+      .object({
+        name: z.string(),
+        description: z.string().optional(),
+        street: z.string().optional(),
+        postalCode: z.string().optional(),
+        locality: z.string().optional(),
+        district: z.string().optional(),
+        region: z.string().optional(),
+        // ISO 3166-2 code for geo.region, e.g. DE-BW
+        regionCode: z.string().optional(),
+        country: z.string().optional(),
+        lat: z.number().optional(),
+        lon: z.number().optional(),
+      })
+      .optional(),
+    // When the place was visited.
+    visited: z.coerce.date().optional(),
   });
 
 // Keep the full file name (minus .md) as the entry id, so "<slug>.uk" stays apart from "<slug>".

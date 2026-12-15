@@ -43,10 +43,20 @@ function frontMatter(file) {
   const text = fs.readFileSync(file, 'utf8');
   const block = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
   const data = {};
-  for (const line of block.split(/\r?\n/)) {
-    const m = line.match(/^([A-Za-z]+):\s*(.*?)\s*$/);
+  const lines = block.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^([A-Za-z]+):\s*(.*?)\s*$/);
     if (!m) continue;
     let v = m[2];
+    if (v === '|' || v === '|-' || v === '>' || v === '>-') {
+      // Block scalar: the following indented lines.
+      const body = [];
+      while (i + 1 < lines.length && (/^\s+\S/.test(lines[i + 1]) || lines[i + 1].trim() === '')) body.push(lines[++i]);
+      const indent = Math.min(...body.filter((l) => l.trim()).map((l) => l.match(/^\s*/)[0].length));
+      const text = body.map((l) => l.slice(indent)).join('\n').trim();
+      data[m[1]] = v.startsWith('>') ? text.replace(/\n(?!\n)/g, ' ') : text;
+      continue;
+    }
     if (/^'.*'$/.test(v)) v = v.slice(1, -1).replace(/''/g, "'");
     else if (/^".*"$/.test(v)) v = JSON.parse(v);
     data[m[1]] = v === 'true' ? true : v === 'false' ? false : v;
@@ -106,7 +116,11 @@ for (const { collection, name, slug } of posts.values()) {
   let description = String(chosen.data.description ?? '');
   const room = 1024 - title.length - link.length - 8;
   if (description.length > room) description = `${description.slice(0, Math.max(0, room - 1))}…`;
-  const caption = [title, escapeHtml(description), link].filter(Boolean).join('\n\n');
+  // `telegramCaption` in the front-matter replaces the default title + description text.
+  const custom = chosen.data.telegramCaption ? escapeHtml(chosen.data.telegramCaption).slice(0, 1020 - link.length) : '';
+  const caption = custom
+    ? `${custom}\n\n${link}`
+    : [title, escapeHtml(description), link].filter(Boolean).join('\n\n');
   try {
     try {
       await telegram('sendPhoto', {
