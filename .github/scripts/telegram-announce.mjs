@@ -143,6 +143,9 @@ async function telegram(method, fields, photos = [], singleField) {
   const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, { method: 'POST', body: form });
   const json = await res.json().catch(() => ({}));
   if (!json.ok) throw new Error(`${method} failed: ${json.description ?? res.status}`);
+  const ids = [json.result].flat().map((m) => m?.message_id).filter(Boolean);
+  if (ids.length) console.log(`  message id(s): ${ids.join(', ')}`);
+  return json.result;
 }
 
 const CAPTION_LIMIT = 1024;
@@ -206,8 +209,22 @@ function formatPost(post, collection, link, slug) {
   return text;
 }
 
+// A manual run can fix a post that is already in the channel instead of sending a new one:
+// EDIT_MESSAGE_ID is the post's number (t.me/<channel>/<number>; for an album, its first photo).
+const editId = process.env.EDIT_MESSAGE_ID?.trim();
+
 async function announce({ text, link, photos }) {
   const fits = text.length <= CAPTION_LIMIT;
+  if (editId) {
+    if (photos.length && fits) {
+      console.log(`  editing the caption of message ${editId}`);
+      await telegram('editMessageCaption', { chat_id: chatId, message_id: editId, caption: text, parse_mode: 'HTML', show_caption_above_media: true });
+    } else {
+      console.log(`  editing the text of message ${editId}`);
+      await telegram('editMessageText', { chat_id: chatId, message_id: editId, text, parse_mode: 'HTML', link_preview_options: photos.length ? { is_disabled: true } : { url: link, prefer_large_media: true, show_above_text: false } });
+    }
+    return;
+  }
   // Text first, photos below it (Bot API 7.4+: show_caption_above_media).
   const caption = fits ? { caption: text, parse_mode: 'HTML', show_caption_above_media: true } : {};
   const textMessage = (preview) => telegram('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', link_preview_options: preview });
@@ -240,6 +257,10 @@ const added = git('diff', '--name-only', '--diff-filter=A', base, HEAD_SHA, '--'
   .split('\n')
   .filter((f) => /^content\/(articles|blog)\/.+\.md$/.test(f));
 console.log(`Comparing ${base.slice(0, 7)}..${HEAD_SHA.slice(0, 7)}: ${added.length} new post file(s).`);
+if (editId && new Set(added.map((f) => f.replace(/\.(en|uk)\.md$/, '.md'))).size !== 1) {
+  console.log(`::error::Editing message ${editId} needs exactly one post in the range; found ${added.length} file(s).`);
+  process.exit(1);
+}
 
 const posts = new Map(); // "<collection>/<name>" -> collection, file name, URL slug
 for (const file of added) {
@@ -272,6 +293,8 @@ for (const { collection, name, slug } of posts.values()) {
   let text = formatPost(chosen, collection, link, slug);
 
   // Optional: link through Telegram Instant View (repository variable TELEGRAM_IV_RHASH, see README.md).
+  // Off by default: until Telegram approves the template, t.me/iv links fail in Telegram Desktop
+  // ("this user doesn't seem to exist"), so posts link to the site itself.
   // Instant View reads the page without JavaScript, so posts in several languages link to their
   // single-language page /<slug>/<lang>/ instead of ?lang=.
   const rhash = process.env.TELEGRAM_IV_RHASH?.trim();

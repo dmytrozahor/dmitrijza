@@ -15,6 +15,9 @@ on:
       since:
         description: 'Announce posts added after this commit (SHA)'
         required: true
+      edit:
+        description: 'Optional: number of a post already in the channel to update instead (t.me/<channel>/<number>)'
+        required: false
 
 permissions:
   contents: read
@@ -44,6 +47,8 @@ jobs:
           WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           SITE_URL: https://dmytrozah.dev
-          # Instant View template hash (not a secret); a repository variable overrides it.
-          TELEGRAM_IV_RHASH: ${{ vars.TELEGRAM_IV_RHASH || '37dfe643eaec4a' }}
+          # Optional repository variable: link posts through Telegram Instant View (t.me/iv). Leave it unset
+          # until Telegram approves the template; unapproved t.me/iv links fail in Telegram Desktop.
+          TELEGRAM_IV_RHASH: ${{ vars.TELEGRAM_IV_RHASH }}
+          EDIT_MESSAGE_ID: ${{ inputs.edit }}
         run: node .github/scripts/telegram-announce.mjs
