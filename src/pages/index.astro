@@ -6,6 +6,7 @@ import PostCard from '../components/PostCard.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import { categories, categoryKeys, site, type Category } from '../site.config';
 import { categoryUrl, formatDate, getPosts, postUrl, url } from '../lib/posts';
+import { websiteLd } from '../lib/seo';
 
 const allArticles = await getPosts('articles');
 const articles = allArticles.slice(0, 3);
@@ -15,7 +16,7 @@ const blog = (await getPosts('blog')).slice(0, 4);
 const fides = site.projects.find((p) => p.name === 'Fides')!;
 ---
 
-<Base>
+<Base jsonLd={websiteLd(Astro.site)}>
   <div class="container">
     <!-- hero -->
     <section class:list={['hero', { 'no-banner': !site.banner }]}>

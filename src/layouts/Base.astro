@@ -15,14 +15,31 @@ import { url } from '../lib/posts';
 interface Props {
   title?: string;
   description?: string;
+  /** Share image (site-relative path or absolute URL), 1200x630. Defaults to the generated site card. */
   image?: string;
+  imageAlt?: string;
   type?: 'website' | 'article';
+  /** Extra Open Graph article tags for posts. */
+  article?: { published: Date; modified: Date; section?: string; tags: string[] };
+  /** Structured data (schema.org), emitted as JSON-LD. */
+  jsonLd?: object | object[];
 }
 
-const { title, description = site.description, image = site.avatar, type = 'website' } = Astro.props;
+const {
+  title,
+  description = site.description,
+  image = '/og/default.png',
+  imageAlt,
+  type = 'website',
+  article,
+  jsonLd,
+} = Astro.props;
 const fullTitle = title ? `${title} · ${site.name}` : `${site.name} — ${site.role} at ${site.company.name}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(url(image), Astro.site);
+const ldBlocks = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+// Keep "</script>" in strings from closing the tag early.
+const ld = (o: object) => JSON.stringify(o).replace(/</g, '\\u003c');
 ---
 
 <!doctype html>
@@ -47,11 +64,31 @@ const ogImage = new URL(url(image), Astro.site);
     <link rel="sitemap" href={url('/sitemap-index.xml')} />
 
     <meta property="og:type" content={type} />
-    <meta property="og:title" content={fullTitle} />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content={title ?? fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imageAlt ?? title ?? site.name} />
+    {
+      article && (
+        <>
+          <meta property="article:published_time" content={article.published.toISOString()} />
+          <meta property="article:modified_time" content={article.modified.toISOString()} />
+          <meta property="article:author" content={new URL(url('/about/'), Astro.site)} />
+          {article.section && <meta property="article:section" content={article.section} />}
+          {article.tags.map((t) => <meta property="article:tag" content={t} />)}
+        </>
+      )
+    }
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title ?? fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    {ldBlocks.map((o) => <script type="application/ld+json" set:html={ld(o)} />)}
 
   </head>
   <body>

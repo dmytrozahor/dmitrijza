@@ -4,6 +4,7 @@ import Base from './Base.astro';
 import { Image } from 'astro:assets';
 import Illustration from '../components/Illustration.astro';
 import 'katex/dist/katex.min.css';
+import { ogImagePath, postLd } from '../lib/seo';
 import {
   categoryOf,
   categoryUrl,
@@ -24,14 +25,21 @@ interface Props {
 
 const { post, prev, next } = Astro.props;
 const { title, description, date, updated, tags, cover, coverAlt, illustration } = post.data;
-const ogImage = cover ? new URL(cover.src, Astro.site).href : undefined;
 const { Content, headings } = await render(post);
 const toc = headings.filter((h) => h.depth === 2);
 const indexHref = url(`/${post.collection}/`);
 const category = categoryOf(post);
 ---
 
-<Base title={title} description={description} image={ogImage} type="article">
+<Base
+  title={title}
+  description={description}
+  image={ogImagePath(post)}
+  imageAlt={`${category?.title ?? kindLabel[post.collection]}: ${title}`}
+  type="article"
+  article={{ published: date, modified: updated ?? date, section: category?.title, tags }}
+  jsonLd={postLd(post, Astro.site)}
+>
   <article class="container post">
     <header class="post-head">
       <a href={indexHref} class="back meta">← all {post.collection}</a>
