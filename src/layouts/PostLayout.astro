@@ -143,9 +143,24 @@ const alternates = multi
     }
 
     {
-      variants.map(({ v, Content, toc }) => (
+      variants.map(({ v, Content, toc }) => {
+        // Full-text search (Pagefind) indexes each language version once: the default one on this page,
+        // the others on their /<slug>/<lang>/ pages.
+        const indexed = only ? only !== post.lang : v.lang === post.lang;
+        return (
         <div class="layout" data-variant={v.lang} lang={v.lang}>
-          <div class="prose">
+          <div class="prose" data-pagefind-body={indexed ? '' : undefined}>
+            {indexed && (
+              <div hidden data-pagefind-ignore>
+                <span data-pagefind-meta="title">{v.data.title}</span>
+                <span data-pagefind-meta="date">{formatDate(v.data.date, langInfo[v.lang].locale)}</span>
+                <span data-pagefind-meta="minutes">{readingTime(v.body)}</span>
+                <span data-pagefind-filter="section">{category ? category.title : kindLabel[post.collection]}</span>
+                <span data-pagefind-meta="cat">{category ? category.key : ''}</span>
+                <span data-pagefind-filter="lang">{v.lang}</span>
+                <span data-pagefind-meta="description">{v.data.description}</span>
+              </div>
+            )}
             <Content />
           </div>
           {toc.length > 2 && (
@@ -161,7 +176,8 @@ const alternates = multi
             </aside>
           )}
         </div>
-      ))
+        );
+      })
     }
 
     <nav class="pager" aria-label="More posts">

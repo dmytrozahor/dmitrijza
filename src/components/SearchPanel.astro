@@ -1,0 +1,273 @@
+---
+// Full-text search over articles and blog posts, using the Pagefind index built into dist/pagefind/.
+// Used in the header's search dialog and on /search/. Without JavaScript the form submits to /search/?q=.
+import { url } from '../lib/posts';
+
+interface Props {
+  /** Id prefix, so two panels on one page keep unique ids. */
+  id: string;
+  autofocus?: boolean;
+}
+const { id, autofocus = false } = Astro.props;
+---
+
+<div class="search-panel" data-search-panel data-bundle={url('/pagefind/')} data-base={url('/')}>
+  <form class="search-form" role="search" action={url('/search/')} method="get">
+    <label class="visually-hidden" for={`${id}-q`}>Search articles and blog posts</label>
+    <svg class="search-icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+      <circle cx="8.5" cy="8.5" r="5.5" />
+      <path d="M13 13l4.5 4.5" />
+    </svg>
+    <input
+      id={`${id}-q`}
+      name="q"
+      type="search"
+      placeholder="Search articles and posts…"
+      autocomplete="off"
+      spellcheck="false"
+      autofocus={autofocus}
+      aria-controls={`${id}-results`}
+      aria-describedby={`${id}-status`}
+    />
+    <div class="search-langs" role="group" aria-label="Language">
+      <button type="button" data-lang="" aria-pressed="true">All</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      <button type="button" data-lang="uk" aria-pressed="false">UK</button>
+    </div>
+  </form>
+  <p class="search-status" id={`${id}-status`} role="status" aria-live="polite"></p>
+  <ol class="search-results" id={`${id}-results`} aria-label="Search results"></ol>
+</div>
+
+<script>
+  type Pagefind = {
+    options: (o: Record<string, unknown>) => Promise<void>;
+    debouncedSearch: (
+      q: string,
+      o?: Record<string, unknown>,
+      ms?: number,
+    ) => Promise<{ results: { data: () => Promise<Result> }[] } | null>;
+  };
+  type Result = { url: string; excerpt: string; meta: Record<string, string>; filters: Record<string, string[]> };
+
+  // pagefind.js only exists after the build, so it is imported at run time, out of the bundler's sight (Vite's
+  // preload wrapper for dynamic imports breaks in inlined scripts).
+  const importAtRuntime = new Function('u', 'return import(u)') as (u: string) => Promise<Pagefind>;
+  let loading: Promise<Pagefind> | undefined;
+  // Load the index only when someone starts searching.
+  const load = (bundle: string, base: string) =>
+    (loading ??= importAtRuntime(`${bundle}pagefind.js`).then(async (pf: Pagefind) => {
+      await pf.options({ baseUrl: base, excerptLength: 22 });
+      return pf;
+    }));
+
+  // /articles/<slug>/uk/ pages exist for search and Instant View; send readers to the normal page in that language.
+  const pretty = (href: string) => href.replace(/\/(articles|blog)\/([^/]+)\/(en|uk)\/$/, '/$1/$2/?lang=$3');
+
+  const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
+
+  for (const panel of document.querySelectorAll<HTMLElement>('[data-search-panel]')) {
+    const input = panel.querySelector('input')!;
+    const status = panel.querySelector<HTMLElement>('.search-status')!;
+    const list = panel.querySelector<HTMLElement>('.search-results')!;
+    const bundle = panel.dataset.bundle!;
+    const base = panel.dataset.base || '/';
+    let lang = '';
+    let run = 0;
+
+    const search = async () => {
+      const q = input.value.trim();
+      const mine = ++run;
+      if (!q) {
+        list.replaceChildren();
+        status.textContent = '';
+        return;
+      }
+      let pf: Pagefind;
+      try {
+        pf = await load(bundle, base);
+      } catch {
+        status.textContent = 'Search is not available in this build.';
+        return;
+      }
+      const res = await pf.debouncedSearch(q, lang ? { filters: { lang } } : {}, 150);
+      if (!res || mine !== run) return; // a newer query replaced this one
+      const data = await Promise.all(res.results.slice(0, 10).map((r) => r.data()));
+      if (mine !== run) return;
+      const n = res.results.length;
+      status.textContent = n === 0 ? `No results for “${q}”.` : `${n} ${n === 1 ? 'result' : 'results'}`;
+      list.innerHTML = data
+        .map((d) => {
+          const meta = [d.filters.section?.[0], d.meta.date, d.meta.minutes && `${d.meta.minutes} min`, d.filters.lang?.[0]?.toUpperCase()]
+            .filter(Boolean)
+            .map((m) => `<span>${esc(m!)}</span>`)
+            .join('');
+          // Pagefind's excerpt is HTML-escaped text with <mark> around the matches.
+          return `<li><a class="search-hit" href="${esc(pretty(d.url))}">
+            <span class="hit-meta cat" ${d.meta.cat ? `data-cat="${esc(d.meta.cat)}"` : ''}>${meta}</span>
+            <span class="hit-title">${esc(d.meta.title ?? d.url)}</span>
+            <span class="hit-excerpt">${d.excerpt}</span>
+          </a></li>`;
+        })
+        .join('');
+    };
+
+    input.addEventListener('input', search);
+    input.addEventListener('focus', () => void load(bundle, base).catch(() => {}), { once: true });
+    panel.querySelector('form')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      search();
+    });
+
+    for (const b of panel.querySelectorAll<HTMLButtonElement>('[data-lang]')) {
+      b.addEventListener('click', () => {
+        lang = b.dataset.lang ?? '';
+        for (const o of panel.querySelectorAll('[data-lang]')) o.setAttribute('aria-pressed', String(o === b));
+        search();
+      });
+    }
+
+    // Arrow keys move between the input and the results.
+    panel.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      const items = [input, ...list.querySelectorAll<HTMLElement>('.search-hit')];
+      const at = items.indexOf(document.activeElement as HTMLElement);
+      if (at < 0) return;
+      const next = items[Math.max(0, Math.min(items.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))];
+      if (next !== items[at]) {
+        e.preventDefault();
+        next.focus();
+      }
+    });
+
+    // /search/?q=…: run the query from the address.
+    const q = new URLSearchParams(location.search).get('q');
+    if (q && panel.closest('.search-page')) {
+      input.value = q;
+      search();
+    }
+    panel.addEventListener('search:run', search);
+  }
+</script>
+
+<style>
+  .search-form {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 6px 0 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg, 10px);
+    background: var(--bg);
+  }
+  .search-form:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+  .search-icon {
+    flex: none;
+    fill: none;
+    stroke: var(--text-faint);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    border: 0;
+    outline: none;
+    background: none;
+    font: inherit;
+    font-size: 1.05rem;
+    color: var(--text);
+  }
+  input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .search-langs {
+    display: flex;
+    gap: 2px;
+  }
+  .search-langs button {
+    min-width: 36px;
+    min-height: 32px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .search-langs button:hover {
+    background: var(--bg-elev);
+    color: var(--text);
+  }
+  .search-langs button[aria-pressed='true'] {
+    background: var(--text);
+    color: var(--bg);
+  }
+  .search-status {
+    min-height: 1.4em;
+    margin: 10px 2px 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+  .search-results {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .search-results :global(li) {
+    border-top: 1px solid var(--border);
+  }
+  .search-results :global(.search-hit) {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 12px 10px;
+    border-radius: var(--radius);
+    color: var(--text);
+  }
+  .search-results :global(.search-hit:hover),
+  .search-results :global(.search-hit:focus-visible) {
+    text-decoration: none;
+    background: var(--bg-elev);
+  }
+  .search-results :global(.hit-meta) {
+    display: flex;
+    flex-wrap: wrap;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-faint);
+  }
+  .search-results :global(.hit-meta span + span::before) {
+    content: '·';
+    margin: 0 7px;
+  }
+  .search-results :global(.hit-title) {
+    font-weight: 600;
+    font-size: 1.05rem;
+    line-height: 1.3;
+  }
+  .search-results :global(.search-hit:hover .hit-title) {
+    color: var(--accent);
+  }
+  .search-results :global(.hit-excerpt) {
+    font-family: var(--font-serif);
+    font-size: 0.95rem;
+    color: var(--text-muted);
+  }
+  .search-results :global(mark) {
+    background: var(--accent-soft, color-mix(in srgb, var(--accent) 18%, transparent));
+    color: var(--text);
+    border-radius: 2px;
+    padding: 0 1px;
+  }
+</style>
