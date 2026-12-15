@@ -37,6 +37,8 @@ export const site = {
       description: 'Robust real property management and trading platform.',
       tags: ['real estate', 'platform'],
       featured: true,
+      // Optional: rows of the spec sheet on /projects/ (leave out what isn't settled), and a related article.
+      spec: { Domain: 'Real estate', Type: 'Platform' } as Record<string, string>,
     },
     {
       name: 'BULP',
@@ -44,6 +46,7 @@ export const site = {
       description: 'Evidence-based lexicon for exploring the history and regional variation of Ukrainian word forms.',
       tags: ['Ukrainian', 'NLP', 'corpus'],
       featured: false,
+      article: { href: '/articles/bulp-etymology-through-nlp/', label: 'Read the article' },
     },
     {
       name: 'jminima',
@@ -51,6 +54,7 @@ export const site = {
       description: 'Minimalistic declarative JVM instrumentation library on top of ASM.',
       tags: ['jvm', 'bytecode'],
       featured: false,
+      article: { href: '/articles/jvm-bytecode-instrumentation-with-asm/', label: 'Related article' },
     },
     {
       name: 'keiko-plugin-inspector',
