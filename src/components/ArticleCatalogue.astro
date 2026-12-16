@@ -94,23 +94,6 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
         <p class="eyebrow">Index of articles</p>
         <div class="title-row">
           <h1 class="page-title">Articles</h1>
-          <nav class="views" aria-label="View">
-            <a href={viewHref.tiles} data-view="tiles" aria-current={view === 'tiles' ? 'true' : undefined}>
-              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                <rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1" />
-                <rect x="9" y="1.5" width="5.5" height="5.5" rx="1" />
-                <rect x="1.5" y="9" width="5.5" height="5.5" rx="1" />
-                <rect x="9" y="9" width="5.5" height="5.5" rx="1" />
-              </svg>
-              Tiles
-            </a>
-            <a href={viewHref.list} data-view="list" aria-current={view === 'list' ? 'true' : undefined}>
-              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                <path d="M1.5 3h13M1.5 8h13M1.5 13h13" />
-              </svg>
-              List
-            </a>
-          </nav>
         </div>
         <p class="intro">Long-form writing in three sections: mathematics, programming, and essays beyond code.</p>
       </div>
@@ -181,6 +164,26 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     </aside>
 
     <div class="results">
+      <div class="toolbar">
+        <p class="count" aria-live="polite" data-count>{total} articles</p>
+        <nav class="views" aria-label="View">
+          <a href={viewHref.tiles} data-view="tiles" aria-current={view === 'tiles' ? 'true' : undefined}>
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1" />
+              <rect x="9" y="1.5" width="5.5" height="5.5" rx="1" />
+              <rect x="1.5" y="9" width="5.5" height="5.5" rx="1" />
+              <rect x="9" y="9" width="5.5" height="5.5" rx="1" />
+            </svg>
+            Tiles
+          </a>
+          <a href={viewHref.list} data-view="list" aria-current={view === 'list' ? 'true' : undefined}>
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <path d="M1.5 3h13M1.5 8h13M1.5 13h13" />
+            </svg>
+            List
+          </a>
+        </nav>
+      </div>
     {
       view === 'tiles' && (
         <ul class="tiles" aria-label="Articles">
@@ -363,6 +366,8 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     const onPage = new Set(match.slice((page - 1) * PER_PAGE, page * PER_PAGE));
     for (const el of items) el.hidden = !onPage.has(el);
     if (empty) empty.hidden = match.length > 0;
+    const count = document.querySelector('[data-count]');
+    if (count) count.textContent = `${match.length} ${match.length === 1 ? 'article' : 'articles'}`;
     if (pager) {
       pager.hidden = pages < 2;
       pager.setAttribute('aria-label', `Pages: page ${page} of ${pages}`);
@@ -740,6 +745,20 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     .dek {
       white-space: normal;
     }
+  }
+  /* Toolbar above the results: count on the left, Tiles | List on the right. */
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .count {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-muted);
   }
   /* View toggle */
   .title-row {
