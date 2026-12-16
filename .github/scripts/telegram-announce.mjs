@@ -3,7 +3,7 @@
 //
 // Rules, per post (content/<collection>/<slug>[.<lang>].md) with a file added in this deploy:
 // - drafts are skipped; `telegram: false` in any language version opts the post out;
-// - the Ukrainian version is posted if it exists (link ends in ?lang=uk);
+// - the Ukrainian version is posted if it exists (link to its single-language page /<slug>/uk/);
 // - without one, the post is announced only if its front-matter has `telegram: true`;
 // - photos: `telegramPhotos` (paths relative to the Markdown file), else the cover and the images in the text.
 //   The text comes first with the photos below it (an album, or one photo); without photos, the text with the link preview below.
@@ -289,7 +289,9 @@ for (const { collection, name, slug } of posts.values()) {
     continue;
   }
 
-  const link = `${SITE_URL}/${collection}/${slug}/` + (chosen.lang === 'en' ? '' : `?lang=${chosen.lang}`);
+  // Posts in several languages link to their single-language page /<slug>/<lang>/: it shows that
+  // language without JavaScript, so Telegram's Instant View opens it in the same language.
+  const link = variants.length > 1 ? `${SITE_URL}/${collection}/${slug}/${chosen.lang}/` : `${SITE_URL}/${collection}/${slug}/`;
   let text = formatPost(chosen, collection, link, slug);
 
   // Optional: link through Telegram Instant View (repository variable TELEGRAM_IV_RHASH, see README.md).
