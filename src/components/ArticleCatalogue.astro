@@ -151,7 +151,7 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
         {
           topTags.map(([t]) => (
             <li>
-              <a class="tag" href={url(`/tags/${slugifyTag(t)}/`)}>
+              <a class="tag" href={`${viewBase[view]}?tag=${slugifyTag(t)}`} data-filter-tag={slugifyTag(t)}>
                 #{t}
               </a>
             </li>
@@ -189,7 +189,7 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
         <ul class="tiles" aria-label="Articles">
           {items.map(({ post, minutes, onPage }, i) => {
             return (
-              <li data-min={minutes} data-cat={post.data.category} hidden={!onPage}>
+              <li data-min={minutes} data-cat={post.data.category} data-tags={post.data.tags.map(slugifyTag).join(' ')} hidden={!onPage}>
                 <a class="tile" href={postUrl(post)} lang={post.lang}>
                   <div class="tile-media" data-cat={post.data.category}>
                     {post.data.cover ? (
@@ -245,7 +245,7 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
         [items].map((rows) => (
           <div class="group" role="rowgroup">
             {rows.map(({ post, no, minutes, onPage }) => (
-              <a class="row" role="row" href={postUrl(post)} lang={post.lang} data-cat={post.data.category} data-min={minutes} hidden={!onPage}>
+              <a class="row" role="row" href={postUrl(post)} lang={post.lang} data-cat={post.data.category} data-min={minutes} data-tags={post.data.tags.map(slugifyTag).join(' ')} hidden={!onPage}>
                 <span class="no" role="cell">
                   {String(no).padStart(2, '0')}
                 </span>
@@ -329,14 +329,15 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
   const startPage = Number(pager?.dataset.page ?? 1);
   const PER_PAGE = Number(pager?.dataset.perPage ?? 6);
 
-  type State = { section: string; len: string; page: number };
+  type State = { section: string; tag: string; len: string; page: number };
   const read = (): State => {
     const q = new URLSearchParams(location.search);
-    return { section: q.get('section') ?? '', len: q.get('len') ?? '', page: Number(q.get('page')) || startPage };
+    return { section: q.get('section') ?? '', tag: q.get('tag') ?? '', len: q.get('len') ?? '', page: Number(q.get('page')) || startPage };
   };
   const query = (st: State) => {
     const q = new URLSearchParams();
     if (st.section) q.set('section', st.section);
+    if (st.tag) q.set('tag', st.tag);
     if (st.len) q.set('len', st.len);
     if (st.page > 1) q.set('page', String(st.page));
     const s = q.toString();
@@ -359,7 +360,8 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     const match = items.filter((el) => {
       const min = Number(el.dataset.min);
       const okLen = !st.len || (st.len === 'short' ? min < 5 : min >= 10);
-      return okLen && (!st.section || el.dataset.cat === st.section);
+      const okTag = !st.tag || (el.dataset.tags ?? '').split(' ').includes(st.tag);
+      return okLen && okTag && (!st.section || el.dataset.cat === st.section);
     });
     const pages = Math.max(1, Math.ceil(match.length / PER_PAGE));
     const page = Math.min(Math.max(1, st.page), pages);
@@ -367,7 +369,7 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     for (const el of items) el.hidden = !onPage.has(el);
     if (empty) empty.hidden = match.length > 0;
     const count = document.querySelector('[data-count]');
-    if (count) count.textContent = `${match.length} ${match.length === 1 ? 'article' : 'articles'}`;
+    if (count) count.textContent = `${match.length} ${match.length === 1 ? 'article' : 'articles'}${st.tag ? ` tagged #${st.tag}` : ''}`;
     if (pager) {
       pager.hidden = pages < 2;
       pager.setAttribute('aria-label', `Pages: page ${page} of ${pages}`);
@@ -375,6 +377,10 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     }
     for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-filter-cat]')) {
       if (a.dataset.filterCat === st.section) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    }
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-filter-tag]')) {
+      if (a.dataset.filterTag === st.tag) a.setAttribute('aria-current', 'true');
       else a.removeAttribute('aria-current');
     }
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-filter-len]'))
@@ -398,7 +404,17 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
   for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-filter-cat]')) {
     a.addEventListener('click', (e) => {
       e.preventDefault();
-      go({ ...state, section: a.dataset.filterCat ?? '', page: 1 }, false);
+      // "All" clears the section and the tag.
+      const section = a.dataset.filterCat ?? '';
+      go({ ...state, section, tag: section ? state.tag : '', page: 1 }, false);
+    });
+  }
+  // A tag chip filters by that tag; clicking the active one clears it.
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-filter-tag]')) {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      const tag = a.dataset.filterTag ?? '';
+      go({ ...state, tag: state.tag === tag ? '' : tag, page: 1 }, false);
     });
   }
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-filter-len]')) {
@@ -545,6 +561,11 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
+  }
+  .chips :global(.tag[aria-current='true']) {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
   }
   .filters .more-link {
     font-size: 0.85rem;
