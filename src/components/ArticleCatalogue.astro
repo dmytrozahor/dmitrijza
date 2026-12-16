@@ -328,11 +328,14 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
   if (length) length.hidden = false;
   const startPage = Number(pager?.dataset.page ?? 1);
   const PER_PAGE = Number(pager?.dataset.perPage ?? 6);
+  // On desktop the page size follows the screen, so a page of tiles or rows fits without scrolling.
+  let perPage = PER_PAGE;
+  const staticFirst = (startPage - 1) * PER_PAGE; // first article of a static /page/<n>/ page
 
   type State = { section: string; tag: string; len: string; page: number };
   const read = (): State => {
     const q = new URLSearchParams(location.search);
-    return { section: q.get('section') ?? '', tag: q.get('tag') ?? '', len: q.get('len') ?? '', page: Number(q.get('page')) || startPage };
+    return { section: q.get('section') ?? '', tag: q.get('tag') ?? '', len: q.get('len') ?? '', page: Number(q.get('page')) || 0 };
   };
   const query = (st: State) => {
     const q = new URLSearchParams();
@@ -363,9 +366,11 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
       const okTag = !st.tag || (el.dataset.tags ?? '').split(' ').includes(st.tag);
       return okLen && okTag && (!st.section || el.dataset.cat === st.section);
     });
-    const pages = Math.max(1, Math.ceil(match.length / PER_PAGE));
+    const pages = Math.max(1, Math.ceil(match.length / perPage));
+    // page 0 = none chosen yet: the page that holds the first article of the static page.
+    if (!st.page) st = { ...st, page: Math.floor(staticFirst / perPage) + 1 };
     const page = Math.min(Math.max(1, st.page), pages);
-    const onPage = new Set(match.slice((page - 1) * PER_PAGE, page * PER_PAGE));
+    const onPage = new Set(match.slice((page - 1) * perPage, page * perPage));
     for (const el of items) el.hidden = !onPage.has(el);
     if (empty) empty.hidden = match.length > 0;
     const count = document.querySelector('[data-count]');
@@ -430,13 +435,50 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     state = read();
     render(state);
   });
-  render(state);
+  // Largest page size, in whole rows, that keeps the page within one screen (4 rows of tiles down to 1).
+  const tiles = document.querySelector<HTMLElement>('.catalogue .tiles');
+  const fit = () => {
+    if (innerWidth <= 860 || innerHeight < 500) {
+      perPage = PER_PAGE; // phones and small windows scroll
+      render(state);
+      return;
+    }
+    const fits = () => document.documentElement.scrollHeight <= innerHeight;
+    const cols = tiles ? getComputedStyle(tiles).gridTemplateColumns.split(' ').length : 1;
+    const [maxRows, minRows] = tiles ? [4, 1] : [16, 3];
+    const tryRows = (low: number) => {
+      for (let rows = maxRows; rows >= low; rows--) {
+        perPage = rows * cols;
+        render(state);
+        if (fits()) return rows;
+      }
+      return 0;
+    };
+    tiles?.classList.remove('compact');
+    const rows = tryRows(minRows);
+    // Only one row of full tiles fits: compact tiles (no summary, slimmer cover) if that gives two rows.
+    if (tiles && rows < 2) {
+      tiles.classList.add('compact');
+      if (!tryRows(2)) {
+        tiles.classList.remove('compact');
+        tryRows(minRows);
+      }
+    }
+  };
+  let resizeTimer = 0;
+  addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(fit, 150);
+  });
+  fit();
+  // Web fonts change text heights: measure again once they are in.
+  document.fonts?.ready.then(fit);
 </script>
 
 <style>
   .head {
     border-bottom: 1px solid var(--border);
-    padding-block: 20px 18px;
+    padding-block: 16px 14px;
   }
   .head-inner {
     display: flex;
@@ -454,19 +496,19 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     color: var(--accent);
   }
   .head .page-title {
-    margin: 0 0 6px;
-    font-size: 2.4rem;
+    margin: 0 0 4px;
+    font-size: 2.1rem;
   }
   .intro {
     margin: 0;
-    max-width: 72ch;
+    max-width: 80ch;
     font-family: var(--font-serif);
-    font-size: 1.05rem;
+    font-size: 1rem;
     color: var(--text-muted);
   }
   .share {
     margin: 0;
-    width: min(100%, 340px);
+    width: min(100%, 420px);
   }
   .bar {
     display: flex;
@@ -492,7 +534,7 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     display: grid;
     grid-template-columns: 200px minmax(0, 1fr);
     gap: 48px;
-    margin-top: 44px;
+    margin-top: 32px;
     align-items: start;
   }
   .filters {
@@ -509,7 +551,7 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
   }
   .filter-list {
     list-style: none;
-    margin: 0 0 28px;
+    margin: 0 0 22px;
     padding: 0;
     display: flex;
     flex-direction: column;
@@ -521,7 +563,7 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     justify-content: space-between;
     align-items: center;
     width: 100%;
-    padding: 7px 10px;
+    padding: 5px 10px;
     border: 0;
     border-radius: var(--radius);
     background: none;
@@ -566,6 +608,12 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     background: var(--text);
     border-color: var(--text);
     color: var(--bg);
+  }
+  /* Short desktop screens: the tag chips give way so the sidebar is no taller than a page of results. */
+  @media (min-width: 861px) and (max-height: 820px) {
+    .filters .chips {
+      display: none;
+    }
   }
   .filters .more-link {
     font-size: 0.85rem;
@@ -663,8 +711,8 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     justify-content: center;
     align-items: center;
     gap: 8px;
-    margin-top: 40px;
-    padding-top: 24px;
+    margin-top: 28px;
+    padding-top: 16px;
     border-top: 1px solid var(--border);
   }
   .pager :global(.pg) {
@@ -773,7 +821,7 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     justify-content: space-between;
     align-items: center;
     gap: 16px;
-    margin-bottom: 20px;
+    margin-bottom: 14px;
   }
   .count {
     margin: 0;
@@ -915,6 +963,21 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     text-decoration: underline;
     text-decoration-color: color-mix(in srgb, var(--accent) 50%, transparent);
     text-underline-offset: 4px;
+  }
+  .tiles.compact .tile-dek {
+    display: none;
+  }
+  .tiles.compact {
+    gap: 20px 24px;
+  }
+  .tiles.compact .tile-media {
+    aspect-ratio: 6 / 1;
+  }
+  .tiles.compact .tile-body {
+    padding: 10px 16px 12px;
+  }
+  .tiles.compact .tile-title {
+    margin-bottom: 8px;
   }
   .tile-dek {
     margin: 0 0 12px;
