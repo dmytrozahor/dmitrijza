@@ -1,13 +1,14 @@
 ---
 import { site } from '../site.config';
 import { url } from '../lib/posts';
+import Steps from './Steps.astro';
 ---
 
 <!-- One compact row, so index pages fit on one screen with the footer in view. -->
 <footer class="site-footer">
   <div class="container inner">
     <p class="who">
-      <span class="name">{site.name}</span>
+      <span class="name"><Steps size={22} class="foot-steps" />{site.name}</span>
       <span class="line">
         {site.role} @ <a href={site.company.url}>{site.company.name}</a> · {site.location}
       </span>
@@ -79,5 +80,13 @@ import { url } from '../lib/posts';
     font-family: var(--font-mono);
     font-size: 0.8rem;
     color: var(--text-faint);
+  }
+  .name {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .name :global(.foot-steps) {
+    color: var(--accent);
   }
 </style>

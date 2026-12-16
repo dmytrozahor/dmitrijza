@@ -49,6 +49,7 @@ const pageUrl = new URL(postUrl(post), Astro.site);
 const alternates = multi
   ? post.variants.map((v) => ({ lang: v.lang, href: v.lang === post.lang ? pageUrl.href : `${pageUrl.href}?lang=${v.lang}` }))
   : [];
+import Steps from '../components/Steps.astro';
 ---
 
 <Base
@@ -162,6 +163,7 @@ const alternates = multi
               </div>
             )}
             <Content />
+            <p class="end-steps" data-pagefind-ignore><Steps size={34} label="End of article" /></p>
           </div>
           {toc.length > 2 && (
             <aside class="toc" aria-label="On this page">
@@ -451,5 +453,13 @@ const alternates = multi
     .pager .right {
       grid-column: 1;
     }
+  }
+  /* End of the text: the alpaca steps mark, small and quiet. */
+  .end-steps {
+    display: flex;
+    justify-content: center;
+    margin: 2.5rem 0 0;
+    color: var(--accent);
+    opacity: 0.55;
   }
 </style>

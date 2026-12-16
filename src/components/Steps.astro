@@ -1,0 +1,21 @@
+---
+// Signature mark: three alpaca hoof prints walking left to right. Follows the text colour.
+// Source: /brand/alpaca-steps (same drawing as the business card).
+interface Props {
+  size?: number; // width in px
+  class?: string;
+  label?: string; // omit for a decorative mark
+}
+const { size = 28, class: cls, label } = Astro.props;
+---
+
+<svg
+  class:list={['steps', cls]}
+  viewBox="0 0 42.1 23.6"
+  width={size}
+  height={Math.round((size * 23.6) / 42.1)}
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}
+  focusable="false"
+><path fill="currentColor" d="M1.07 3.26C0.6 5.92 4.09 6.84 7.19 6.57C9.46 6.36 11.15 5.95 11.31 5.06C11.47 4.18 10.01 3.21 7.95 2.24C5.14 0.93 1.54 0.6 1.07 3.26ZM1.07 10.76C1.54 13.42 5.14 13.09 7.95 11.79C10.01 10.81 11.47 9.85 11.31 8.96C11.15 8.07 9.46 7.66 7.19 7.45C4.09 7.19 0.6 8.11 1.07 10.76ZM16.07 12.86C15.6 15.52 19.09 16.44 22.19 16.17C24.46 15.96 26.15 15.55 26.31 14.66C26.47 13.78 25.01 12.81 22.95 11.84C20.14 10.53 16.54 10.2 16.07 12.86ZM16.07 20.36C16.54 23.02 20.14 22.69 22.95 21.39C25.01 20.41 26.47 19.45 26.31 18.56C26.15 17.67 24.46 17.26 22.19 17.05C19.09 16.79 15.6 17.71 16.07 20.36ZM31.07 3.26C30.6 5.92 34.09 6.84 37.19 6.57C39.46 6.36 41.15 5.95 41.31 5.06C41.47 4.18 40.01 3.21 37.95 2.24C35.14 0.93 31.54 0.6 31.07 3.26ZM31.07 10.76C31.54 13.42 35.14 13.09 37.95 11.79C40.01 10.81 41.47 9.85 41.31 8.96C41.15 8.07 39.46 7.66 37.19 7.45C34.09 7.19 30.6 8.11 31.07 10.76Z"></path></svg>
