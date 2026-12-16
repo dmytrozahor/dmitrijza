@@ -52,16 +52,16 @@ const tagCounts = new Map<string, number>();
 for (const t of posts.flatMap((p) => p.data.tags)) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
 const topTags = [...tagCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 6);
 
-// Rows grouped by month, numbered so the newest has the highest number.
-const monthLabel = (d: Date) => d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-const groups: { label: string; rows: { post: Post; no: number; minutes: number }[] }[] = [];
-shown.forEach((post, i) => {
-  const label = monthLabel(post.data.date);
-  const row = { post, no: total - first - i, minutes: readingTime(post.body) };
-  const last = groups.at(-1);
-  if (last?.label === label) last.rows.push(row);
-  else groups.push({ label, rows: [row] });
-});
+// Every article is in the page; those outside this page start hidden. Without JavaScript the
+// static pages /articles/page/<n>/ page through them; with it, the section and length filters and
+// the page links work in place (?section=, ?len=, ?page=), so a filtered view can be shared.
+const items = posts.map((post, i) => ({
+  post,
+  no: total - i, // newest has the highest number
+  minutes: readingTime(post.body),
+  onPage: i >= first && i < first + ARTICLES_PER_PAGE,
+}));
+const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePageUrl(1, 'list')) };
 ---
 
 <Base
@@ -111,39 +111,6 @@ shown.forEach((post, i) => {
               List
             </a>
           </nav>
-      {
-        pages > 1 && (
-          <nav class="pager" aria-label={`Pages: page ${page} of ${pages}`}>
-            {prevHref ? (
-              <a class="pg" href={url(prevHref)} rel="prev" aria-label="Newer articles">
-                ←
-              </a>
-            ) : (
-              <span class="pg disabled" aria-hidden="true">
-                ←
-              </span>
-            )}
-            <ol>
-              {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
-                <li>
-                  <a href={url(articlePageUrl(n, view))} aria-current={n === page ? 'page' : undefined} aria-label={`Page ${n}`}>
-                    {n}
-                  </a>
-                </li>
-              ))}
-            </ol>
-            {nextHref ? (
-              <a class="pg" href={url(nextHref)} rel="next" aria-label="Older articles">
-                →
-              </a>
-            ) : (
-              <span class="pg disabled" aria-hidden="true">
-                →
-              </span>
-            )}
-          </nav>
-        )
-      }
         </div>
         <p class="intro">Long-form writing in three sections: mathematics, programming, and essays beyond code.</p>
       </div>
@@ -169,14 +136,14 @@ shown.forEach((post, i) => {
       <p class="filter-label">Section</p>
       <ul class="filter-list">
         <li>
-          <a href={viewHref[view]} aria-current="page">
+          <a href={viewBase[view]} data-filter-cat="" aria-current="page">
             All <span>{total}</span>
           </a>
         </li>
         {
           sections.map((s) => (
             <li>
-              <a href={categoryUrl(s.key)} data-filter-cat={s.key}>
+              <a href={`${viewBase[view]}?section=${s.key}`} data-filter-cat={s.key}>
                 <span class="cat" data-cat={s.key}>
                   {s.title}
                 </span>
@@ -217,10 +184,9 @@ shown.forEach((post, i) => {
     {
       view === 'tiles' && (
         <ul class="tiles" aria-label="Articles">
-          {shown.map((post, i) => {
-            const minutes = readingTime(post.body);
+          {items.map(({ post, minutes, onPage }, i) => {
             return (
-              <li data-min={minutes} data-cat={post.data.category}>
+              <li data-min={minutes} data-cat={post.data.category} hidden={!onPage}>
                 <a class="tile" href={postUrl(post)} lang={post.lang}>
                   <div class="tile-media" data-cat={post.data.category}>
                     {post.data.cover ? (
@@ -229,7 +195,7 @@ shown.forEach((post, i) => {
                         alt=""
                         widths={[400, 640]}
                         sizes="(max-width: 640px) 100vw, (max-width: 1000px) 50vw, 400px"
-                        loading={i < 3 ? 'eager' : 'lazy'}
+                        loading={i >= first && i < first + 3 ? 'eager' : 'lazy'}
                       />
                     ) : post.data.illustration ? (
                       <div class="tile-fallback tile-ill" aria-hidden="true">
@@ -273,10 +239,10 @@ shown.forEach((post, i) => {
         <span role="columnheader" class="num">Read</span>
       </div>
       {
-        groups.map((g) => (
+        [items].map((rows) => (
           <div class="group" role="rowgroup">
-            {g.rows.map(({ post, no, minutes }) => (
-              <a class="row" role="row" href={postUrl(post)} lang={post.lang} data-cat={post.data.category} data-min={minutes}>
+            {rows.map(({ post, no, minutes, onPage }) => (
+              <a class="row" role="row" href={postUrl(post)} lang={post.lang} data-cat={post.data.category} data-min={minutes} hidden={!onPage}>
                 <span class="no" role="cell">
                   {String(no).padStart(2, '0')}
                 </span>
@@ -304,10 +270,36 @@ shown.forEach((post, i) => {
     </div>
       )
     }
-      <p class="empty" hidden>No articles of that length on this page.</p>
-      <p class="page-note" hidden>
-        The length filter applies to this page only. Clear it to page through all {total} articles.
-      </p>
+      <p class="empty" hidden>No articles match these filters.</p>
+        <nav class="pager" data-page={page} data-per-page={ARTICLES_PER_PAGE} hidden={pages < 2} aria-label={`Pages: page ${page} of ${pages}`}>
+          {prevHref ? (
+            <a class="pg" href={url(prevHref)} rel="prev" aria-label="Newer articles">
+              ← Newer
+            </a>
+          ) : (
+            <span class="pg disabled" aria-hidden="true">
+              ← Newer
+            </span>
+          )}
+          <ol>
+            {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
+              <li>
+                <a href={url(articlePageUrl(n, view))} aria-current={n === page ? 'page' : undefined} aria-label={`Page ${n}`}>
+                  {n}
+                </a>
+              </li>
+            ))}
+          </ol>
+          {nextHref ? (
+            <a class="pg" href={url(nextHref)} rel="next" aria-label="Older articles">
+              Older →
+            </a>
+          ) : (
+            <span class="pg disabled" aria-hidden="true">
+              Older →
+            </span>
+          )}
+        </nav>
     </div>
   </div>
 </Base>
@@ -322,37 +314,102 @@ shown.forEach((post, i) => {
     });
   }
 
-  // Length filter (JavaScript only): narrows the tiles or rows on this page. The section links open the section pages.
-  const rows = [...document.querySelectorAll<HTMLElement>('.catalogue [data-min]')];
-  const groups = [...document.querySelectorAll<HTMLElement>('.catalogue .group')];
+  // Filters and pages in place (JavaScript): section, length and page live in the query string
+  // (?section=programming&len=long&page=2), so the view can be shared and Back works.
+  const items = [...document.querySelectorAll<HTMLElement>('.catalogue [data-min]')];
   const empty = document.querySelector<HTMLElement>('.catalogue .empty');
-  const note = document.querySelector<HTMLElement>('.catalogue .page-note');
-  const pager = document.querySelector<HTMLElement>('.head .pager');
+  const pager = document.querySelector<HTMLElement>('.catalogue .pager');
+  const results = document.querySelector<HTMLElement>('.catalogue .results');
+  const base = location.pathname.replace(/page\/\d+\/?$/, '');
   const length = document.querySelector<HTMLElement>('.catalogue .length');
   if (length) length.hidden = false;
+  const startPage = Number(pager?.dataset.page ?? 1);
+  const PER_PAGE = Number(pager?.dataset.perPage ?? 6);
 
-  const apply = (len: string) => {
-    let shown = 0;
-    for (const row of rows) {
-      const min = Number(row.dataset.min);
-      const ok = !len || (len === 'short' ? min < 5 : min >= 10);
-      row.hidden = !ok;
-      if (ok) shown++;
-    }
-    for (const g of groups) g.hidden = !g.querySelector('.row:not([hidden])');
-    if (empty) empty.hidden = shown > 0;
-    // While filtering, the page links would be misleading: hide them and say why.
-    if (pager) pager.hidden = Boolean(len);
-    if (note) note.hidden = !len || !pager;
+  type State = { section: string; len: string; page: number };
+  const read = (): State => {
+    const q = new URLSearchParams(location.search);
+    return { section: q.get('section') ?? '', len: q.get('len') ?? '', page: Number(q.get('page')) || startPage };
+  };
+  const query = (st: State) => {
+    const q = new URLSearchParams();
+    if (st.section) q.set('section', st.section);
+    if (st.len) q.set('len', st.len);
+    if (st.page > 1) q.set('page', String(st.page));
+    const s = q.toString();
+    return s ? `?${s}` : '';
   };
 
-  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-filter-len]')) {
-    b.addEventListener('click', () => {
-      for (const other of document.querySelectorAll('[data-filter-len]')) other.setAttribute('aria-pressed', 'false');
-      b.setAttribute('aria-pressed', 'true');
-      apply(b.dataset.filterLen ?? '');
+  const pagerHtml = (page: number, pages: number, st: State) => {
+    const href = (n: number) => base + query({ ...st, page: n });
+    const arrow = (n: number, label: string, rel: string, ch: string) =>
+      n >= 1 && n <= pages
+        ? `<a class="pg" href="${href(n)}" data-page="${n}" rel="${rel}" aria-label="${label}">${ch}</a>`
+        : `<span class="pg disabled" aria-hidden="true">${ch}</span>`;
+    const nums = Array.from({ length: pages }, (_, i) => i + 1)
+      .map((n) => `<li><a href="${href(n)}" data-page="${n}" aria-label="Page ${n}"${n === page ? ' aria-current="page"' : ''}>${n}</a></li>`)
+      .join('');
+    return `${arrow(page - 1, 'Newer articles', 'prev', '← Newer')}<ol>${nums}</ol>${arrow(page + 1, 'Older articles', 'next', 'Older →')}`;
+  };
+
+  const render = (st: State) => {
+    const match = items.filter((el) => {
+      const min = Number(el.dataset.min);
+      const okLen = !st.len || (st.len === 'short' ? min < 5 : min >= 10);
+      return okLen && (!st.section || el.dataset.cat === st.section);
+    });
+    const pages = Math.max(1, Math.ceil(match.length / PER_PAGE));
+    const page = Math.min(Math.max(1, st.page), pages);
+    const onPage = new Set(match.slice((page - 1) * PER_PAGE, page * PER_PAGE));
+    for (const el of items) el.hidden = !onPage.has(el);
+    if (empty) empty.hidden = match.length > 0;
+    if (pager) {
+      pager.hidden = pages < 2;
+      pager.setAttribute('aria-label', `Pages: page ${page} of ${pages}`);
+      pager.innerHTML = pagerHtml(page, pages, st);
+    }
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-filter-cat]')) {
+      if (a.dataset.filterCat === st.section) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    }
+    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-filter-len]'))
+      b.setAttribute('aria-pressed', String((b.dataset.filterLen ?? '') === st.len));
+    // The Tiles | List switch keeps the filters.
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('.views [data-view]')) {
+      const viewBase = a.dataset.view === 'list' ? base.replace(/(\/articles\/)(list\/)?$/, '$1list/') : base.replace(/list\/$/, '');
+      a.href = viewBase + query({ ...st, page });
+    }
+  };
+
+  let state = read();
+  // A static page /articles/page/<n>/ becomes /articles/?page=<n> once the reader filters or pages.
+  const go = (next: State, scroll: boolean) => {
+    state = next;
+    history.pushState(null, '', base + query(state));
+    render(state);
+    if (scroll && results && results.getBoundingClientRect().top < 0) results.scrollIntoView({ block: 'start' });
+  };
+
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-filter-cat]')) {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      go({ ...state, section: a.dataset.filterCat ?? '', page: 1 }, false);
     });
   }
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-filter-len]')) {
+    b.addEventListener('click', () => go({ ...state, len: b.dataset.filterLen ?? '', page: 1 }, false));
+  }
+  pager?.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-page]');
+    if (!a) return;
+    e.preventDefault();
+    go({ ...state, page: Number(a.dataset.page) }, true);
+  });
+  addEventListener('popstate', () => {
+    state = read();
+    render(state);
+  });
+  render(state);
 </script>
 
 <style>
@@ -577,22 +634,25 @@ shown.forEach((post, i) => {
   }
   .pager {
     display: flex;
+    justify-content: center;
     align-items: center;
-    gap: 2px;
-    margin-left: auto;
-    padding-left: 12px;
-    border-left: 1px solid var(--border);
+    gap: 8px;
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
   }
-  .pg {
+  .pager :global(.pg) {
     display: grid;
     place-items: center;
     min-width: 40px;
     min-height: 40px;
+    padding: 0 10px;
     border-radius: var(--radius);
     font-family: var(--font-mono);
+    font-size: 14px;
     color: var(--text-muted);
   }
-  .pg:hover {
+  .pager :global(.pg:hover) {
     text-decoration: none;
     background: var(--bg-elev);
     color: var(--text);
@@ -600,18 +660,18 @@ shown.forEach((post, i) => {
   .pager[hidden] {
     display: none;
   }
-  .pager .disabled {
+  .pager :global(.disabled) {
     opacity: 0.4;
     pointer-events: none;
   }
-  .pager ol {
+  .pager :global(ol) {
     display: flex;
     gap: 4px;
     list-style: none;
     margin: 0;
     padding: 0;
   }
-  .pager ol a {
+  .pager :global(ol a) {
     display: grid;
     place-items: center;
     min-width: 40px;
@@ -621,12 +681,12 @@ shown.forEach((post, i) => {
     font-size: 14px;
     color: var(--text-muted);
   }
-  .pager ol a:hover {
+  .pager :global(ol a:hover) {
     text-decoration: none;
     background: var(--bg-elev);
     color: var(--text);
   }
-  .pager ol a[aria-current='page'] {
+  .pager :global(ol a[aria-current='page']) {
     background: var(--text);
     color: var(--bg);
   }
