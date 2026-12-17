@@ -25,7 +25,7 @@ export const site = {
   // consent banner. Paste the project API key (starts with phc_) here, or set the repository
   // variable POSTHOG_KEY. While both are empty, no analytics code is loaded at all.
   analytics: {
-    posthogKey: '',
+    posthogKey: 'phc_Aqw2A8ajPVuhSB3eJFFxd3dCmqg8oepGt8GJst9xS97i',
     posthogHost: 'https://eu.i.posthog.com',
   },
 
