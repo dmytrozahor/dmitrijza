@@ -70,6 +70,7 @@ const ogImage = new URL(url(image), Astro.site);
 const ldBlocks = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 // Keep "</script>" in strings from closing the tag early.
 const ld = (o: object) => JSON.stringify(o).replace(/</g, '\\u003c');
+import Analytics from '../components/Analytics.astro';
 ---
 
 <!doctype html>
@@ -156,6 +157,7 @@ const ld = (o: object) => JSON.stringify(o).replace(/</g, '\\u003c');
     {ldBlocks.map((o) => <script type="application/ld+json" set:html={ld(o)} />)}
 
     <slot name="head" />
+    <Analytics />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>

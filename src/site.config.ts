@@ -21,6 +21,14 @@ export const site = {
   banner: '',
   portrait: '',
 
+  // Analytics: PostHog (EU cloud), cookieless: nothing is stored in the visitor's browser, so no
+  // consent banner. Paste the project API key (starts with phc_) here, or set the repository
+  // variable POSTHOG_KEY. While both are empty, no analytics code is loaded at all.
+  analytics: {
+    posthogKey: '',
+    posthogHost: 'https://eu.i.posthog.com',
+  },
+
   // Used for the "Edit on GitHub" / "Discuss on GitHub" links on every post.
   repo: { owner: 'dmytrozahor', name: 'dmitrijza', branch: 'main' },
 

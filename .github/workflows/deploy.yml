@@ -30,6 +30,8 @@ jobs:
         env:
           SITE: ${{ steps.pages.outputs.origin }}
           BASE: ${{ steps.pages.outputs.base_path }}
+          # PostHog project API key (public, starts with phc_); empty = no analytics.
+          PUBLIC_POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

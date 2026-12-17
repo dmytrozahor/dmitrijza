@@ -1,0 +1,102 @@
+---
+// Privacy-friendly analytics (PostHog, EU cloud, cookieless). Renders nothing without a key.
+import { site } from '../site.config';
+
+const key = (import.meta.env.PUBLIC_POSTHOG_KEY || site.analytics.posthogKey || '').trim();
+const host = site.analytics.posthogHost;
+---
+
+{key && <meta name="posthog" content={key} data-host={host} />}
+
+<script>
+  // What is measured, and nothing more:
+  // - page views and page leaves (PostHog adds how far the page was scrolled on leave);
+  // - on articles and blog posts: scroll depth at 25/50/75/100% and "post_read" when the end of the text is reached;
+  // - clicks on links to other sites (the link's address only).
+  // No cookies, localStorage or sessionStorage (cookieless_mode 'always' + memory persistence), no person
+  // profiles, no autocapture of clicks or text, no session replay, surveys, heatmaps or feature flags.
+  // Visitors who send Do Not Track are not counted.
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="posthog"]');
+  if (meta?.content) {
+    const start = async () => {
+      const { default: posthog } = await import('posthog-js/dist/module.slim.no-external');
+      posthog.init(meta.content, {
+        api_host: meta.dataset.host,
+        cookieless_mode: 'always',
+        persistence: 'memory',
+        person_profiles: 'never',
+        respect_dnt: true,
+        capture_pageview: true,
+        capture_pageleave: true,
+        autocapture: false,
+        rageclick: false,
+        capture_dead_clicks: false,
+        capture_heatmaps: false,
+        capture_exceptions: false,
+        capture_performance: false,
+        disable_session_recording: true,
+        disable_surveys: true,
+        disable_web_experiments: true,
+        disable_external_dependency_loading: true,
+        advanced_disable_flags: true,
+        save_referrer: false,
+      });
+
+      // Outbound links.
+      document.addEventListener(
+        'click',
+        (e) => {
+          const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+          if (!a) return;
+          let url: URL;
+          try {
+            url = new URL(a.href, location.href);
+          } catch {
+            return;
+          }
+          if (!/^https?:$/.test(url.protocol) || url.host === location.host) return;
+          posthog.capture('outbound_click', { url: url.origin + url.pathname, host: url.host });
+        },
+        { capture: true },
+      );
+
+      // Articles and blog posts: scroll depth milestones and read-through.
+      const prose = document.querySelector<HTMLElement>('.layout:not([hidden]) .prose') ?? document.querySelector<HTMLElement>('.prose');
+      const post = /^\/(articles|blog)\/[^/]+\//.test(location.pathname) && prose;
+      if (post) {
+        const props = {
+          collection: location.pathname.split('/')[1],
+          slug: location.pathname.split('/')[2],
+          lang: document.documentElement.lang || 'en',
+        };
+        const sent = new Set<number>();
+        const onScroll = () => {
+          const r = prose.getBoundingClientRect();
+          const read = Math.min(1, Math.max(0, (innerHeight - r.top) / Math.max(1, r.height)));
+          for (const m of [25, 50, 75, 100]) {
+            if (read * 100 >= m && !sent.has(m)) {
+              sent.add(m);
+              posthog.capture('scroll_depth', { ...props, percent: m });
+            }
+          }
+        };
+        addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+        const end = prose.querySelector('.end-steps') ?? prose.lastElementChild;
+        if (end && 'IntersectionObserver' in window) {
+          const seconds = () => Math.round(performance.now() / 1000);
+          const io = new IntersectionObserver((entries) => {
+            if (entries.some((x) => x.isIntersecting)) {
+              io.disconnect();
+              posthog.capture('post_read', { ...props, seconds: seconds() });
+            }
+          });
+          io.observe(end);
+        }
+      }
+    };
+    // Load after the page is ready, so analytics never slows reading down.
+    if ('requestIdleCallback' in window) requestIdleCallback(() => void start(), { timeout: 3000 });
+    else setTimeout(() => void start(), 1500);
+  }
+</script>
