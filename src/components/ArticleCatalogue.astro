@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Mark from './Mark.astro';
+import NewBadge from './NewBadge.astro';
 import Illustration from './Illustration.astro';
 import { categories, categoryKeys } from '../site.config';
 import { langInfo } from '../i18n';
@@ -190,8 +191,9 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
           {items.map(({ post, minutes, onPage }, i) => {
             return (
               <li data-min={minutes} data-cat={post.data.category} data-tags={post.data.tags.map(slugifyTag).join(' ')} hidden={!onPage}>
-                <a class="tile" href={postUrl(post)} lang={post.lang}>
+                <a class="tile" href={postUrl(post)} lang={post.lang} data-new-row>
                   <div class="tile-media" data-cat={post.data.category}>
+                    <NewBadge date={post.data.date} class="on-cover" />
                     {post.data.cover ? (
                       <Image
                         src={post.data.cover}
@@ -245,7 +247,7 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
         [items].map((rows) => (
           <div class="group" role="rowgroup">
             {rows.map(({ post, no, minutes, onPage }) => (
-              <a class="row" role="row" href={postUrl(post)} lang={post.lang} data-cat={post.data.category} data-min={minutes} data-tags={post.data.tags.map(slugifyTag).join(' ')} hidden={!onPage}>
+              <a class="row" role="row" href={postUrl(post)} lang={post.lang} data-new-row data-cat={post.data.category} data-min={minutes} data-tags={post.data.tags.map(slugifyTag).join(' ')} hidden={!onPage}>
                 <span class="no" role="cell">
                   {String(no).padStart(2, '0')}
                 </span>
@@ -253,6 +255,7 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
                   <span class="t">
                     {post.data.title}
                     {langBadge(post) && <span class="lang-badge">{langBadge(post)}</span>}
+                    <NewBadge date={post.data.date} />
                   </span>
                   <span class="dek">{post.data.description}</span>
                 </span>
@@ -879,6 +882,11 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
   .tiles li[hidden] {
     display: none;
   }
+  /* Tiles mark new posts with the badge on the cover and a violet date, no row tint. */
+  .tile:global(.is-new) {
+    background: var(--bg-card, var(--bg));
+    box-shadow: none;
+  }
   .tile {
     display: flex;
     flex-direction: column;
@@ -895,10 +903,18 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     border-color: var(--accent);
   }
   .tile-media {
+    position: relative;
     aspect-ratio: 3 / 1;
     overflow: hidden;
     border-top: 3px solid var(--cat, var(--text-faint));
     background: var(--bg-elev);
+  }
+  .tile-media :global(.new-badge.on-cover) {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 1;
+    margin: 0;
   }
   .tile-media :global(img) {
     width: 100%;

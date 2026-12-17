@@ -1024,3 +1024,35 @@ a:hover .arrow {
   font-size: 0.88rem;
   color: var(--text-faint);
 }
+
+/* "New" marker for recent posts (UI spec F, variant A). Shown by the script in Base.astro. */
+.new-badge {
+  display: inline-block;
+  margin-left: 0.5em;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: 0.2em;
+  white-space: nowrap;
+}
+[data-theme='dark'] .new-badge {
+  color: var(--bg);
+}
+.new-badge[hidden] {
+  display: none;
+}
+.is-new {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.is-new time {
+  color: var(--accent);
+  font-weight: 600;
+}

@@ -95,3 +95,6 @@ export const editUrl = (post: Post) => `${repoBase}/edit/${site.repo.branch}/${p
 export function discussUrl(post: Post): string {
   return `${repoBase}/issues/new?title=${encodeURIComponent(`Discussion: ${post.data.title}`)}`;
 }
+
+/** Posts count as "new" for this many days after their date (UI spec F). */
+export const NEW_DAYS = 14;

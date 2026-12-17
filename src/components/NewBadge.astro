@@ -1,0 +1,14 @@
+---
+// "New" badge for posts published in the last NEW_DAYS days.
+// The site is static, so the badge ships hidden and a small script in
+// Base.astro shows it while the post is still new (no nightly rebuild needed).
+import { NEW_DAYS } from '../lib/posts';
+
+interface Props {
+  date: Date;
+  class?: string;
+}
+const { date, class: cls } = Astro.props;
+---
+
+<span class:list={['new-badge', cls]} data-new-date={date.toISOString()} data-new-days={NEW_DAYS} hidden>New</span>

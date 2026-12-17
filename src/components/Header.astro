@@ -3,11 +3,16 @@ import Icon from './Icon.astro';
 import Mark from './Mark.astro';
 import SearchPanel from './SearchPanel.astro';
 import { site } from '../site.config';
-import { url } from '../lib/posts';
+import { NEW_DAYS, getPosts, url } from '../lib/posts';
 
-const links = [
-  { href: '/articles/', label: 'Articles' },
-  { href: '/blog/', label: 'Blog' },
+// Newest post date per section, for the "new post" dot (shown by the script in Base.astro).
+const newest = async (kind: 'articles' | 'blog') =>
+  (await getPosts(kind)).reduce<Date | undefined>((d, p) => (!d || p.data.date > d ? p.data.date : d), undefined);
+const [newestArticle, newestBlog] = await Promise.all([newest('articles'), newest('blog')]);
+
+const links: { href: string; label: string; newest?: Date }[] = [
+  { href: '/articles/', label: 'Articles', newest: newestArticle },
+  { href: '/blog/', label: 'Blog', newest: newestBlog },
   { href: '/projects/', label: 'Projects' },
   { href: '/about/', label: 'About' },
 ];
@@ -30,6 +35,9 @@ const isActive = (href: string) => current.startsWith(url(href));
             <li>
               <a href={url(l.href)} aria-current={isActive(l.href) ? 'page' : undefined}>
                 {l.label}
+                {l.newest && (
+                  <span class="nav-dot" data-new-date={l.newest.toISOString()} data-new-days={NEW_DAYS} title="New post" hidden />
+                )}
               </a>
             </li>
           ))
@@ -162,6 +170,23 @@ const isActive = (href: string) => current.startsWith(url(href));
     margin: 0;
     padding: 0;
     flex-wrap: wrap;
+  }
+  /* Sits in the link's corner so it never widens the nav (no overflow on phones). */
+  nav li {
+    position: relative;
+  }
+  .nav-dot {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    pointer-events: none;
+  }
+  .nav-dot[hidden] {
+    display: none;
   }
   nav a {
     display: flex;

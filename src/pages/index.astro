@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Mark from '../components/Mark.astro';
+import NewBadge from '../components/NewBadge.astro';
 import Illustration from '../components/Illustration.astro';
 import { categories, categoryKeys, site } from '../site.config';
 import { langInfo } from '../i18n';
@@ -45,7 +46,7 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
       <div class="front">
         {
           lead && (
-            <a class="lead-story" href={postUrl(lead)} lang={lead.lang}>
+            <a class="lead-story" href={postUrl(lead)} lang={lead.lang} data-new-row>
               {lead.data.cover ? (
                 <Image class="lead-media" src={lead.data.cover} alt="" widths={[400, 700]} sizes="(max-width: 860px) 100vw, 320px" />
               ) : (
@@ -65,7 +66,10 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
                   <time datetime={lead.data.date.toISOString()}>{when(lead)}</time>
                   <span>{readingTime(lead.body)} min</span>
                 </p>
-                <h3>{lead.data.title}</h3>
+                <h3>
+                  {lead.data.title}
+                  <NewBadge date={lead.data.date} />
+                </h3>
                 <p class="dek">{lead.data.description}</p>
               </div>
             </a>
@@ -74,7 +78,7 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
         <div class="side-stories">
           {
             secondary.map((p) => (
-              <a class="side-story" href={postUrl(p)} lang={p.lang}>
+              <a class="side-story" href={postUrl(p)} lang={p.lang} data-new-row>
                 <p class="card-line">
                   {categoryOf(p) && (
                     <span class="cat" data-cat={p.data.category}>
@@ -83,7 +87,10 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
                   )}
                   <span>{readingTime(p.body)} min</span>
                 </p>
-                <h3>{p.data.title}</h3>
+                <h3>
+                  {p.data.title}
+                  <NewBadge date={p.data.date} />
+                </h3>
               </a>
             ))
           }
@@ -123,11 +130,12 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
           {
             blog.map((p) => (
               <li>
-                <a href={postUrl(p)} lang={p.lang}>
+                <a href={postUrl(p)} lang={p.lang} data-new-row>
                   <time datetime={p.data.date.toISOString()}>{when(p)}</time>
                   <span class="list-name">
                     {p.data.title}
                     {langBadge(p) && <span class="lang-badge">{langBadge(p)}</span>}
+                    <NewBadge date={p.data.date} />
                   </span>
                 </a>
               </li>
@@ -316,6 +324,12 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
     display: flex;
     flex-direction: column;
     padding-left: 28px;
+  }
+  /* New-post rows: keep the text clear of the 3px accent bar. */
+  .lead-story:global(.is-new),
+  .side-story:global(.is-new),
+  .list a:global(.is-new) {
+    padding-left: 12px;
   }
   .side-story {
     display: block;

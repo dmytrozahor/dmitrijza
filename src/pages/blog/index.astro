@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import Mark from '../../components/Mark.astro';
+import NewBadge from '../../components/NewBadge.astro';
 import { langInfo } from '../../i18n';
 import { site } from '../../site.config';
 import { formatDate, getPosts, langBadge, postUrl, readingTime, slugifyTag, url, type Post } from '../../lib/posts';
@@ -66,7 +67,7 @@ const tagsOf = (p: Post) => p.data.tags.map(slugifyTag).join(' ');
         latest && (
           <section aria-labelledby="latest-label" data-post data-tags={tagsOf(latest)}>
             <h2 class="section-label" id="latest-label">Latest</h2>
-            <a class:list={['card', 'feature', { 'no-cover': !latest.data.cover }]} href={postUrl(latest)} lang={latest.lang}>
+            <a class:list={['card', 'feature', { 'no-cover': !latest.data.cover }]} href={postUrl(latest)} lang={latest.lang} data-new-row>
               {latest.data.cover && (
                 <Image class="feature-cover" src={latest.data.cover} alt={latest.data.coverAlt ?? ''} widths={[320, 640]} sizes="(max-width: 640px) 100vw, 260px" />
               )}
@@ -76,7 +77,10 @@ const tagsOf = (p: Post) => p.data.tags.map(slugifyTag).join(' ');
                   <span>{readingTime(latest.body)} min</span>
                   {langBadge(latest) && <span class="lang-badge">{langBadge(latest)}</span>}
                 </p>
-                <h3>{latest.data.title}</h3>
+                <h3>
+                  {latest.data.title}
+                  <NewBadge date={latest.data.date} />
+                </h3>
                 <p class="desc">{latest.data.description}</p>
                 <span class="read">
                   Read the post <span class="arrow" aria-hidden="true">→</span>
@@ -97,12 +101,13 @@ const tagsOf = (p: Post) => p.data.tags.map(slugifyTag).join(' ');
                 <ul class="rows">
                   {items.map((p) => (
                     <li data-post data-tags={tagsOf(p)}>
-                      <a href={postUrl(p)} lang={p.lang}>
+                      <a href={postUrl(p)} lang={p.lang} data-new-row>
                         <time datetime={p.data.date.toISOString()}>{shortDate(p)}</time>
                         <span class="row-text">
                           <span class="row-title">
                             {p.data.title}
                             {langBadge(p) && <span class="lang-badge">{langBadge(p)}</span>}
+                            <NewBadge date={p.data.date} />
                           </span>
                           <span class="row-desc">{p.data.description}</span>
                         </span>
@@ -314,6 +319,15 @@ const tagsOf = (p: Post) => p.data.tags.map(slugifyTag).join(' ');
     display: flex;
     flex-direction: column;
     gap: 20px;
+  }
+
+  /* New post: the cover would hide an inset bar, so colour the card's left border. */
+  .feature:global(.is-new) {
+    box-shadow: none;
+    border-left: 3px solid var(--accent);
+  }
+  .rows a:global(.is-new) {
+    padding-left: 12px;
   }
 
   /* Latest post: a wide horizontal card. */
