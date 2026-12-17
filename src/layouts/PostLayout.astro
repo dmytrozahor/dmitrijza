@@ -75,6 +75,14 @@ import Comments from '../components/Comments.astro';
     region: regionCode(place),
   }}
 >
+  {/* Remember the newest post date read per section, so the "New" marker and header dot
+      disappear once the visitor has read the latest post (script in Base.astro). */}
+  <script is:inline define:vars={{ seenKey: `seen-${post.collection}`, seenDate: date.toISOString() }}>
+    try {
+      var prev = localStorage.getItem(seenKey);
+      if (!prev || Date.parse(prev) < Date.parse(seenDate)) localStorage.setItem(seenKey, seenDate);
+    } catch (e) {}
+  </script>
   <article class="container read post" data-iv={single ? '' : undefined}>
     <header class="post-head">
       <a href={indexHref} class="back meta">← all {post.collection}</a>

@@ -10,9 +10,9 @@ const newest = async (kind: 'articles' | 'blog') =>
   (await getPosts(kind)).reduce<Date | undefined>((d, p) => (!d || p.data.date > d ? p.data.date : d), undefined);
 const [newestArticle, newestBlog] = await Promise.all([newest('articles'), newest('blog')]);
 
-const links: { href: string; label: string; newest?: Date }[] = [
-  { href: '/articles/', label: 'Articles', newest: newestArticle },
-  { href: '/blog/', label: 'Blog', newest: newestBlog },
+const links: { href: string; label: string; newest?: Date; kind?: string }[] = [
+  { href: '/articles/', label: 'Articles', newest: newestArticle, kind: 'articles' },
+  { href: '/blog/', label: 'Blog', newest: newestBlog, kind: 'blog' },
   { href: '/projects/', label: 'Projects' },
   { href: '/about/', label: 'About' },
 ];
@@ -36,7 +36,7 @@ const isActive = (href: string) => current.startsWith(url(href));
               <a href={url(l.href)} aria-current={isActive(l.href) ? 'page' : undefined}>
                 {l.label}
                 {l.newest && (
-                  <span class="nav-dot" data-new-date={l.newest.toISOString()} data-new-days={NEW_DAYS} title="New post" hidden />
+                  <span class="nav-dot" data-new-date={l.newest.toISOString()} data-new-kind={l.kind} data-new-days={NEW_DAYS} title="New post" hidden />
                 )}
               </a>
             </li>

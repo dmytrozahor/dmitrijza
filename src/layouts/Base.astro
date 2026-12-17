@@ -167,12 +167,18 @@ import Analytics from '../components/Analytics.astro';
     </main>
     <Footer />
     <script is:inline>
-      // Show "New" markers (NewBadge.astro, header dots) while a post is recent.
+      // Show "New" markers (NewBadge.astro, header dots) while a post is recent and the
+      // visitor hasn't read it yet (PostLayout stores the newest date read per section).
       (function () {
         var now = Date.now();
+        var seen = function (kind) {
+          try { return Date.parse(localStorage.getItem('seen-' + kind)) || 0; } catch (e) { return 0; }
+        };
         document.querySelectorAll('[data-new-date]').forEach(function (el) {
-          var age = now - Date.parse(el.getAttribute('data-new-date'));
+          var d = Date.parse(el.getAttribute('data-new-date'));
+          var age = now - d;
           if (!(age >= 0 && age < Number(el.getAttribute('data-new-days') || 14) * 864e5)) return;
+          if (seen(el.getAttribute('data-new-kind')) >= d) return;
           el.hidden = false;
           var row = el.closest('[data-new-row]');
           if (row) row.classList.add('is-new');

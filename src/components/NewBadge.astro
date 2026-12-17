@@ -15,4 +15,4 @@ const newest = (await getPosts(kind)).reduce((d, p) => (p.data.date > d ? p.data
 const isLatest = date.getTime() === newest.getTime();
 ---
 
-{isLatest && <span class:list={['new-badge', cls]} data-new-date={date.toISOString()} data-new-days={NEW_DAYS} hidden>New</span>}
+{isLatest && <span class:list={['new-badge', cls]} data-new-date={date.toISOString()} data-new-kind={kind} data-new-days={NEW_DAYS} hidden>New</span>}
