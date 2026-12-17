@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import Mark from '../../components/Mark.astro';
 import NewBadge from '../../components/NewBadge.astro';
+import TagFilter from '../../components/TagFilter.astro';
 import { langInfo } from '../../i18n';
 import { site } from '../../site.config';
 import { formatDate, getPosts, langBadge, postUrl, readingTime, slugifyTag, url, type Post } from '../../lib/posts';
@@ -21,8 +22,6 @@ for (const post of rest) {
 // Tags by how often they are used.
 const tagCounts = new Map<string, number>();
 for (const tag of posts.flatMap((p) => p.data.tags)) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
-// All of them: the blog has few, and they filter the page in place (?tag=).
-const topTags = [...tagCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 const firstYear = posts.length ? Math.min(...posts.map((p) => p.data.date.getFullYear())) : new Date().getFullYear();
 
 const stats = [
@@ -58,10 +57,7 @@ const tagsOf = (p: Post) => p.data.tags.map(slugifyTag).join(' ');
   <div class="container columns">
     <div class="main">
       {posts.length === 0 && <p class="meta">Nothing published yet. Stay tuned.</p>}
-      <p class="filter-note" hidden>
-        <span data-filter-text></span>
-        <a href={url('/blog/')} data-filter-clear>Show all posts</a>
-      </p>
+      {posts.length > 0 && <TagFilter tags={posts.flatMap((p) => p.data.tags)} base={url('/blog/')} />}
 
       {
         latest && (
@@ -144,75 +140,46 @@ const tagsOf = (p: Post) => p.data.tags.map(slugifyTag).join(' ');
         </ul>
       </section>
 
-      {
-        topTags.length > 0 && (
-          <section class="side-block">
-            <h2 class="section-label">Topics</h2>
-            <ul class="topic-chips">
-              {topTags.map(([tag, n]) => (
-                <li>
-                  <a class="tag" href={url(`/blog/?tag=${slugifyTag(tag)}`)} data-filter-tag={slugifyTag(tag)}>
-                    #{tag} <span>{n}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <a class="more-link" href={url('/tags/')}>
-              All topics on the site <span class="arrow" aria-hidden="true">→</span>
-            </a>
-          </section>
-        )
-      }
+      <section class="side-block">
+        <a class="more-link" href={url('/tags/')}>
+          All topics on the site <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      </section>
     </aside>
   </div>
 </Base>
 
 <script>
-  // Topic filter in place (?tag=<slug>): shows only the posts with that topic; Back works.
+  // Tag filter in place (?tag=a,b): shows the posts with any of those tags; Back works.
+  import { initTagFilter, matches, queryString, readTags, tagsOf, writeTags } from '../../scripts/tag-filter';
+
   const posts = [...document.querySelectorAll<HTMLElement>('[data-post]')];
   const years = [...document.querySelectorAll<HTMLElement>('.year')];
-  const note = document.querySelector<HTMLElement>('.filter-note');
-  const noteText = document.querySelector<HTMLElement>('[data-filter-text]');
-  const chips = [...document.querySelectorAll<HTMLAnchorElement>('[data-filter-tag]')];
   const labels = [...document.querySelectorAll<HTMLElement>('.main .section-label')];
+  const root = document.querySelector<HTMLElement>('[data-tagfilter]');
 
-  const render = (tag: string) => {
+  const render = (tags: string[]) => {
     let n = 0;
     for (const el of posts) {
-      const ok = !tag || (el.dataset.tags ?? '').split(' ').includes(tag);
+      const ok = matches(tagsOf(el), tags);
       el.hidden = !ok;
       if (ok) n++;
     }
     for (const y of years) y.hidden = !y.querySelector('[data-post]:not([hidden])');
     // While filtering, the "Latest" / "All posts" headings would mislead: hide them.
-    for (const l of labels) l.hidden = Boolean(tag);
+    for (const l of labels) l.hidden = tags.length > 0;
     const all = document.querySelector<HTMLElement>('.main .all');
     if (all) all.hidden = !all.querySelector('[data-post]:not([hidden])');
-    if (note && noteText) {
-      note.hidden = !tag;
-      noteText.textContent = `${n} ${n === 1 ? 'post' : 'posts'} on #${tag}`;
-    }
-    for (const c of chips) {
-      if (c.dataset.filterTag === tag) c.setAttribute('aria-current', 'true');
-      else c.removeAttribute('aria-current');
-    }
+    filter?.update(tags, n, ['post', 'posts']);
   };
-  const go = (tag: string) => {
-    history.pushState(null, '', location.pathname + (tag ? `?tag=${encodeURIComponent(tag)}` : ''));
-    render(tag);
+  const go = (tags: string[]) => {
+    const q = new URLSearchParams();
+    writeTags(q, tags);
+    history.pushState(null, '', location.pathname + queryString(q));
+    render(tags);
   };
-  for (const c of chips) {
-    c.addEventListener('click', (e) => {
-      e.preventDefault();
-      const tag = c.dataset.filterTag ?? '';
-      go(new URLSearchParams(location.search).get('tag') === tag ? '' : tag);
-    });
-  }
-  document.querySelector('[data-filter-clear]')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    go('');
-  });
-  const current = () => new URLSearchParams(location.search).get('tag') ?? '';
+  const filter = root ? initTagFilter(root, go) : undefined;
+  const current = () => readTags(new URLSearchParams(location.search));
   addEventListener('popstate', () => render(current()));
   render(current());
 </script>
@@ -223,27 +190,6 @@ const tagsOf = (p: Post) => p.data.tags.map(slugifyTag).join(' ');
   .all[hidden],
   .section-label[hidden] {
     display: none;
-  }
-  .filter-note {
-    display: flex;
-    gap: 16px;
-    align-items: baseline;
-    margin: 0 0 20px;
-    font-family: var(--font-mono);
-    font-size: 13px;
-    color: var(--text-muted);
-  }
-  .filter-note[hidden] {
-    display: none;
-  }
-  .topic-chips :global(.tag[aria-current='true'] span) {
-    color: inherit;
-    opacity: 0.75;
-  }
-  .topic-chips :global(.tag[aria-current='true']) {
-    background: var(--text);
-    border-color: var(--text);
-    color: var(--bg);
   }
   /* Hero band across the whole width, with a faint dot texture. */
   .band {
@@ -518,18 +464,7 @@ const tagsOf = (p: Post) => p.data.tags.map(slugifyTag).join(' ');
     margin: 0;
     border-top: 1px solid var(--border);
   }
-  .topic-chips {
-    list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 0 0 10px;
-    padding: 0;
-  }
-  .topic-chips span {
-    color: var(--text-faint);
-    font-size: 0.8em;
-  }  @media (max-width: 640px) {
+  @media (max-width: 640px) {
     .band {
       padding-block: 32px 28px;
     }

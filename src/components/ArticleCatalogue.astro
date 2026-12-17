@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Mark from './Mark.astro';
 import NewBadge from './NewBadge.astro';
+import TagFilter from './TagFilter.astro';
 import Illustration from './Illustration.astro';
 import { categories, categoryKeys } from '../site.config';
 import { langInfo } from '../i18n';
@@ -48,10 +49,8 @@ const sections = categoryKeys.map((key) => ({
   count: posts.filter((p) => p.data.category === key).length,
 }));
 
-// Top tags by use.
-const tagCounts = new Map<string, number>();
-for (const t of posts.flatMap((p) => p.data.tags)) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
-const topTags = [...tagCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 6);
+// Tags in use (the filter row above the results; the sidebar links to the tag index).
+const tagCount = new Set(posts.flatMap((p) => p.data.tags.map(slugifyTag))).size;
 
 // Every article is in the page; those outside this page start hidden. Without JavaScript the
 // static pages /articles/page/<n>/ page through them; with it, the section and length filters and
@@ -147,26 +146,15 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
         </ul>
       </div>
 
-      <p class="filter-label">Tags</p>
-      <ul class="chips">
-        {
-          topTags.map(([t]) => (
-            <li>
-              <a class="tag" href={`${viewBase[view]}?tag=${slugifyTag(t)}`} data-filter-tag={slugifyTag(t)}>
-                #{t}
-              </a>
-            </li>
-          ))
-        }
-      </ul>
       <a class="more-link" href={url('/tags/')}>
-        All {tagCounts.size} tags <span class="arrow" aria-hidden="true">→</span>
+        All {tagCount} tags <span class="arrow" aria-hidden="true">→</span>
       </a>
     </aside>
 
     <div class="results">
       <div class="toolbar">
-        <p class="count" aria-live="polite" data-count>{total} articles</p>
+        <p class="count visually-hidden" aria-live="polite" data-count>{total} articles</p>
+        <TagFilter tags={posts.flatMap((p) => p.data.tags)} base={viewBase[view]} />
         <nav class="views" aria-label="View">
           <a href={viewHref.tiles} data-view="tiles" aria-current={view === 'tiles' ? 'true' : undefined}>
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
@@ -311,6 +299,8 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
 </Base>
 
 <script>
+  import { initTagFilter, matches, queryString, readTags, tagsOf, writeTags } from '../scripts/tag-filter';
+
   // Remember the view the reader picks.
   for (const a of document.querySelectorAll<HTMLAnchorElement>('.views [data-view]')) {
     a.addEventListener('click', () => {
@@ -320,8 +310,8 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     });
   }
 
-  // Filters and pages in place (JavaScript): section, length and page live in the query string
-  // (?section=programming&len=long&page=2), so the view can be shared and Back works.
+  // Filters and pages in place (JavaScript): section, tags, length and page live in the query string
+  // (?section=programming&tag=java,jvm&len=long&page=2), so the view can be shared and Back works.
   const items = [...document.querySelectorAll<HTMLElement>('.catalogue [data-min]')];
   const empty = document.querySelector<HTMLElement>('.catalogue .empty');
   const pager = document.querySelector<HTMLElement>('.catalogue .pager');
@@ -335,19 +325,18 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
   let perPage = PER_PAGE;
   const staticFirst = (startPage - 1) * PER_PAGE; // first article of a static /page/<n>/ page
 
-  type State = { section: string; tag: string; len: string; page: number };
+  type State = { section: string; len: string; page: number; tags: string[] };
   const read = (): State => {
     const q = new URLSearchParams(location.search);
-    return { section: q.get('section') ?? '', tag: q.get('tag') ?? '', len: q.get('len') ?? '', page: Number(q.get('page')) || 0 };
+    return { section: q.get('section') ?? '', len: q.get('len') ?? '', page: Number(q.get('page')) || 0, tags: readTags(q) };
   };
   const query = (st: State) => {
     const q = new URLSearchParams();
     if (st.section) q.set('section', st.section);
-    if (st.tag) q.set('tag', st.tag);
+    writeTags(q, st.tags);
     if (st.len) q.set('len', st.len);
     if (st.page > 1) q.set('page', String(st.page));
-    const s = q.toString();
-    return s ? `?${s}` : '';
+    return queryString(q);
   };
 
   const pagerHtml = (page: number, pages: number, st: State) => {
@@ -362,13 +351,15 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     return `${arrow(page - 1, 'Newer articles', 'prev', '← Newer')}<ol>${nums}</ol>${arrow(page + 1, 'Older articles', 'next', 'Older →')}`;
   };
 
+  const plural = (n: number) => `${n} ${n === 1 ? 'article' : 'articles'}`;
   const render = (st: State) => {
-    const match = items.filter((el) => {
+    // Section and length first: what is left is the pool the tag counts are taken from.
+    const pool = items.filter((el) => {
       const min = Number(el.dataset.min);
       const okLen = !st.len || (st.len === 'short' ? min < 5 : min >= 10);
-      const okTag = !st.tag || (el.dataset.tags ?? '').split(' ').includes(st.tag);
-      return okLen && okTag && (!st.section || el.dataset.cat === st.section);
+      return okLen && (!st.section || el.dataset.cat === st.section);
     });
+    const match = pool.filter((el) => matches(tagsOf(el), st.tags));
     const pages = Math.max(1, Math.ceil(match.length / perPage));
     // page 0 = none chosen yet: the page that holds the first article of the static page.
     if (!st.page) st = { ...st, page: Math.floor(staticFirst / perPage) + 1 };
@@ -376,8 +367,13 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     const onPage = new Set(match.slice((page - 1) * perPage, page * perPage));
     for (const el of items) el.hidden = !onPage.has(el);
     if (empty) empty.hidden = match.length > 0;
+    // With tags picked: "N articles tagged #a or #b" above the results, Clear under the tags.
     const count = document.querySelector('[data-count]');
-    if (count) count.textContent = `${match.length} ${match.length === 1 ? 'article' : 'articles'}${st.tag ? ` tagged #${st.tag}` : ''}`;
+    tagFilter?.update(st.tags, match.length, ['article', 'articles']);
+    if (count)
+      count.textContent = st.tags.length
+        ? `${plural(match.length)} tagged ${st.tags.map((t) => `#${tagFilter?.label(t) ?? t}`).join(' or ')}`
+        : plural(match.length);
     if (pager) {
       pager.hidden = pages < 2;
       pager.setAttribute('aria-label', `Pages: page ${page} of ${pages}`);
@@ -385,10 +381,6 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     }
     for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-filter-cat]')) {
       if (a.dataset.filterCat === st.section) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
-    }
-    for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-filter-tag]')) {
-      if (a.dataset.filterTag === st.tag) a.setAttribute('aria-current', 'true');
       else a.removeAttribute('aria-current');
     }
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-filter-len]'))
@@ -403,26 +395,21 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
   let state = read();
   // A static page /articles/page/<n>/ becomes /articles/?page=<n> once the reader filters or pages.
   const go = (next: State, scroll: boolean) => {
+    const retag = next.tags.join() !== state.tags.join();
     state = next;
     history.pushState(null, '', base + query(state));
-    render(state);
+    // The "tagged …" line changes the height above the results, so fit the page again.
+    if (retag) fit();
+    else render(state);
     if (scroll && results && results.getBoundingClientRect().top < 0) results.scrollIntoView({ block: 'start' });
   };
+  const tfRoot = document.querySelector<HTMLElement>('.catalogue [data-tagfilter]');
+  const tagFilter = tfRoot ? initTagFilter(tfRoot, (tags) => go({ ...state, tags, page: 1 }, false)) : undefined;
 
   for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-filter-cat]')) {
     a.addEventListener('click', (e) => {
       e.preventDefault();
-      // "All" clears the section and the tag.
-      const section = a.dataset.filterCat ?? '';
-      go({ ...state, section, tag: section ? state.tag : '', page: 1 }, false);
-    });
-  }
-  // A tag chip filters by that tag; clicking the active one clears it.
-  for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-filter-tag]')) {
-    a.addEventListener('click', (e) => {
-      e.preventDefault();
-      const tag = a.dataset.filterTag ?? '';
-      go({ ...state, tag: state.tag === tag ? '' : tag, page: 1 }, false);
+      go({ ...state, section: a.dataset.filterCat ?? '', page: 1 }, false);
     });
   }
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-filter-len]')) {
@@ -474,6 +461,8 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     resizeTimer = window.setTimeout(fit, 150);
   });
   fit();
+  // Showing more or fewer tags changes the height above the results: fit the page again.
+  tfRoot?.addEventListener('tagfilter:layout', fit);
   // Web fonts change text heights: measure again once they are in.
   document.fonts?.ready.then(fit);
 </script>
@@ -599,23 +588,21 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
   .filter-list [aria-current='page'] .cat {
     color: inherit;
   }
-  .chips {
-    list-style: none;
-    margin: 0 0 10px;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+  /* Grid items default to min-width: auto; the one-line chip row must not widen the column. */
+  .results {
+    min-width: 0;
   }
-  .chips :global(.tag[aria-current='true']) {
-    background: var(--text);
-    border-color: var(--text);
-    color: var(--bg);
+  .toolbar :global(.tagfilter) {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
   }
-  /* Short desktop screens: the tag chips give way so the sidebar is no taller than a page of results. */
-  @media (min-width: 861px) and (max-height: 820px) {
-    .filters .chips {
-      display: none;
+  @media (max-width: 640px) {
+    .toolbar {
+      flex-wrap: wrap;
+    }
+    .toolbar :global(.tagfilter) {
+      flex-basis: 100%;
     }
   }
   .filters .more-link {
@@ -822,7 +809,7 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
   .toolbar {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
     gap: 16px;
     margin-bottom: 14px;
   }

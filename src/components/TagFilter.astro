@@ -1,0 +1,166 @@
+---
+// Tag filter for Articles and Blog (UI spec G, v2 simple): one row of tag chips, most used first;
+// the first 10 (6 on phones) show, "+ N more tags" shows the rest. Tap to select, tap again to
+// remove; several tags show posts with any of them. The page's script wires it with
+// initTagFilter() from src/scripts/tag-filter.ts. Without JavaScript, chips link to ?tag=<slug>.
+import { slugifyTag } from '../lib/posts';
+
+interface Props {
+  /** Every tag of every post on the page (repeats count). */
+  tags: string[];
+  /** The page the chip links point to without JavaScript. */
+  base: string;
+}
+const { tags, base } = Astro.props;
+
+const counts = new Map<string, { label: string; count: number }>();
+for (const t of tags) {
+  const slug = slugifyTag(t);
+  counts.set(slug, { label: t, count: (counts.get(slug)?.count ?? 0) + 1 });
+}
+const sorted = [...counts].sort((a, b) => b[1].count - a[1].count || a[0].localeCompare(b[0]));
+---
+
+<div class="tagfilter" data-tagfilter>
+  <div class="tf-row">
+  <ul class="tf-chips" aria-label="Filter by tag">
+    {
+      sorted.map(([slug, { label, count }], i) => (
+        <li hidden={i >= 10}>
+          <a class="tf-chip" href={`${base}?tag=${slug}`} data-tf-tag={slug} data-tf-label={label} aria-pressed="false" role="button">
+            <span class="tf-name">#{label}</span>
+            <span class="tf-count">{count}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  {
+    sorted.length > 10 && (
+      <button type="button" class="tf-more" data-tf-more aria-expanded="false">
+        + {sorted.length - 10} more tags
+      </button>
+    )
+  }
+  </div>
+  <p class="tf-line" data-tf-line hidden>
+    <span data-tf-text></span>
+    <button type="button" class="tf-clear" data-tf-clear>✕ Clear filter</button>
+  </p>
+</div>
+
+<style>
+  .tagfilter {
+    margin-bottom: 14px;
+  }
+  /* One line of chips (the rest fade out at the edge); "+ N more tags" wraps them all in. */
+  .tf-row {
+    display: flex;
+    align-items: center;
+    gap: 6px 10px;
+    min-width: 0;
+  }
+  .tf-chips {
+    flex: 0 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow: hidden;
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tagfilter.expanded .tf-row {
+    flex-wrap: wrap;
+  }
+  .tagfilter.expanded .tf-chips {
+    flex-wrap: wrap;
+    mask-image: none;
+  }
+  .tf-chips li {
+    flex: none;
+  }
+  .tf-chips li[hidden],
+  .tf-more[hidden],
+  .tf-line[hidden] {
+    display: none;
+  }
+  .tf-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 4px 11px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg-card, var(--bg));
+    color: var(--text);
+    font: 13px var(--font-mono);
+    text-decoration: none;
+    transition: border-color 0.15s;
+  }
+  .tf-chip:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+  .tf-count {
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+  .tf-chip[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+  }
+  :global([data-theme='dark']) .tf-chip[aria-pressed='true'] {
+    color: var(--bg);
+  }
+  /* Selected: a tick instead of the count. */
+  .tf-chip[aria-pressed='true'] .tf-count {
+    display: none;
+  }
+  .tf-chip[aria-pressed='true'] .tf-name::before {
+    content: '✓ ';
+  }
+  .tf-more {
+    flex: none;
+    white-space: nowrap;
+  }
+  .tf-more,
+  .tf-clear {
+    min-height: 32px;
+    padding: 4px 6px;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: 500 0.88rem var(--font-sans);
+    cursor: pointer;
+  }
+  .tf-more:hover,
+  .tf-clear:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .tf-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    margin: 12px 0 0;
+    font: 13px var(--font-mono);
+    color: var(--text-muted);
+  }
+  /* Phones: chips wrap (6 shown before "+ more"). */
+  @media (max-width: 640px) {
+    .tf-row,
+    .tf-chips {
+      flex-wrap: wrap;
+    }
+    .tf-chips {
+      mask-image: none;
+    }
+  }
+</style>

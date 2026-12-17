@@ -107,3 +107,4 @@ export const categories = {
 
 export type Category = keyof typeof categories;
 export const categoryKeys = Object.keys(categories) as [Category, ...Category[]];
+
