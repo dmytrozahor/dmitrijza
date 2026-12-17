@@ -213,6 +213,14 @@ function formatPost(post, collection, link, slug) {
 // EDIT_MESSAGE_ID is the post's number (t.me/<channel>/<number>; for an album, its first photo).
 const editId = process.env.EDIT_MESSAGE_ID?.trim();
 
+const firstId = (result) => [result].flat()[0]?.message_id;
+
+// Message numbers of announced posts ("<collection>/<slug>": number), for the comments under each post.
+// The workflow commits this file back to main when it changes.
+const POSTS_FILE = 'src/data/telegram-posts.json';
+const postIds = fs.existsSync(POSTS_FILE) ? JSON.parse(fs.readFileSync(POSTS_FILE, 'utf8')) : {};
+let idsChanged = false;
+
 async function announce({ text, link, photos }) {
   const fits = text.length <= CAPTION_LIMIT;
   if (editId) {
@@ -232,21 +240,23 @@ async function announce({ text, link, photos }) {
   if (photos.length === 0) {
     // No photos: the text, with the site's share card shown large below it.
     console.log(`  no photos; text with link preview below, ${text.length} chars`);
-    await textMessage({ url: link, prefer_large_media: true, show_above_text: false });
-    return;
+    return firstId(await textMessage({ url: link, prefer_large_media: true, show_above_text: false }));
   }
   // Too long for a caption: send the text on its own first, then the photos.
-  if (!fits) await textMessage({ is_disabled: true });
+  // The first message sent is the one the channel's discussion (comments) attaches to.
+  const textSent = fits ? undefined : await textMessage({ is_disabled: true });
 
   if (photos.length > 1) {
     // An album; the caption sits on the first item and is shown above the photos.
     // Telegram requires show_caption_above_media to be the same on every item of an album.
     const media = photos.map((_, i) => ({ type: 'photo', media: `attach://photo${i}`, show_caption_above_media: fits, ...(i === 0 ? caption : {}) }));
     console.log(`  album of ${photos.length}; ${fits ? `caption above the photos, ${text.length} chars` : 'text sent first as its own message'}`);
-    await telegram('sendMediaGroup', { chat_id: chatId, media }, photos);
+    const album = await telegram('sendMediaGroup', { chat_id: chatId, media }, photos);
+    return firstId(textSent ?? album);
   } else {
     console.log(`  one photo; ${fits ? `caption above it, ${text.length} chars` : 'text sent first as its own message'}`);
-    await telegram('sendPhoto', { chat_id: chatId, ...caption }, photos, 'photo');
+    const photo = await telegram('sendPhoto', { chat_id: chatId, ...caption }, photos, 'photo');
+    return firstId(textSent ?? photo);
   }
 }
 
@@ -309,11 +319,20 @@ for (const { collection, name, slug } of posts.values()) {
   console.log(`${collection}/${slug} (${chosen.lang}):`);
   const photos = photosFor(chosen, path.dirname(chosen.file));
   try {
-    await announce({ text, link, photos });
+    const id = await announce({ text, link, photos });
     console.log(`${collection}/${slug}: announced.`);
+    if (id && !editId && !process.env.DRY_RUN) {
+      postIds[`${collection}/${slug}`] = id;
+      idsChanged = true;
+    }
   } catch (e) {
     failed = true;
     console.log(`::error::${collection}/${slug}: ${e.message}`);
   }
+}
+if (idsChanged) {
+  const sorted = Object.fromEntries(Object.entries(postIds).sort(([a], [b]) => a.localeCompare(b)));
+  fs.writeFileSync(POSTS_FILE, `${JSON.stringify(sorted, null, 2)}\n`);
+  console.log(`Recorded message numbers in ${POSTS_FILE}.`);
 }
 process.exit(failed ? 1 : 0);

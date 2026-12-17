@@ -50,6 +50,7 @@ const alternates = multi
   ? post.variants.map((v) => ({ lang: v.lang, href: v.lang === post.lang ? pageUrl.href : `${pageUrl.href}?lang=${v.lang}` }))
   : [];
 import Steps from '../components/Steps.astro';
+import Comments from '../components/Comments.astro';
 ---
 
 <Base
@@ -181,6 +182,8 @@ import Steps from '../components/Steps.astro';
         );
       })
     }
+
+    <Comments collection={post.collection} slug={post.id} lang={lead.lang} />
 
     <nav class="pager" aria-label="More posts">
       {

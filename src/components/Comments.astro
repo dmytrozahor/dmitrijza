@@ -1,0 +1,102 @@
+---
+// Comments from the @wellpaka discussion group, under a post that was announced in the channel.
+// The post's message number comes from src/data/telegram-posts.json ("<collection>/<slug>": number),
+// which the Telegram workflow fills in when it announces a post. No number: nothing is rendered.
+// Telegram's widget (an iframe from telegram.org) loads only when the reader scrolls near it.
+import { site } from '../site.config';
+import posts from '../data/telegram-posts.json';
+import type { Lang } from '../i18n';
+
+interface Props {
+  collection: string;
+  slug: string;
+  lang: Lang;
+}
+const { collection, slug, lang } = Astro.props;
+const id = (posts as Record<string, number>)[`${collection}/${slug}`];
+const channel = site.telegram.channel?.replace(/^@/, '');
+const text = {
+  en: { title: 'Comments', note: 'Comments come from the Telegram channel', open: 'Open in Telegram', join: 'To comment, sign in with Telegram.' },
+  uk: { title: 'Коментарі', note: 'Коментарі з Telegram-каналу', open: 'Відкрити в Telegram', join: 'Щоб прокоментувати, увійдіть через Telegram.' },
+}[lang === 'uk' ? 'uk' : 'en'];
+---
+
+{
+  id && channel && (
+    <section class="comments" aria-labelledby={`comments-${lang}`} data-discussion={`${channel}/${id}`} data-pagefind-ignore>
+      <h2 class="comments-title" id={`comments-${lang}`}>{text.title}</h2>
+      <p class="comments-note">
+        {text.note}{' '}<a href={`https://t.me/${channel}/${id}?comment=1`}>@{channel}</a>. {text.join}
+      </p>
+      <div class="comments-widget" />
+      <noscript>
+        <a href={`https://t.me/${channel}/${id}?comment=1`}>{text.open}</a>
+      </noscript>
+    </section>
+  )
+}
+
+<script>
+  // Load Telegram's discussion widget near the comments, and again in the other colours when the theme changes.
+  const ACCENT = { light: '4c2fb3', dark: 'a996ff' };
+  const render = (box: HTMLElement) => {
+    const target = box.querySelector<HTMLElement>('.comments-widget');
+    if (!target || box.closest('[hidden]')) return;
+    const dark = document.documentElement.dataset.theme === 'dark';
+    target.replaceChildren();
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://telegram.org/js/telegram-widget.js?22';
+    s.dataset.telegramDiscussion = box.dataset.discussion!;
+    s.dataset.commentsLimit = '10';
+    s.dataset.color = dark ? ACCENT.dark : ACCENT.light;
+    if (dark) s.dataset.dark = '1';
+    target.append(s);
+    box.dataset.loaded = dark ? 'dark' : 'light';
+  };
+
+  const boxes = [...document.querySelectorAll<HTMLElement>('.comments[data-discussion]')];
+  if (boxes.length) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries)
+          if (e.isIntersecting) {
+            io.unobserve(e.target);
+            render(e.target as HTMLElement);
+          }
+      },
+      { rootMargin: '600px 0px' },
+    );
+    for (const b of boxes) io.observe(b);
+    // Theme toggle: re-render widgets that are already loaded, in the new colours.
+    new MutationObserver(() => {
+      const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+      for (const b of boxes) if (b.dataset.loaded && b.dataset.loaded !== theme) render(b);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  }
+</script>
+
+<style>
+  .comments {
+    max-width: 760px;
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+  .comments-title {
+    margin: 0 0 0.4rem;
+    font-size: 1.25rem;
+  }
+  .comments-note {
+    margin: 0 0 1rem;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+  }
+  .comments-widget {
+    min-height: 120px;
+  }
+  .comments-widget :global(iframe) {
+    width: 100% !important;
+    color-scheme: normal;
+  }
+</style>

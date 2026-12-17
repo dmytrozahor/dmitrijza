@@ -20,7 +20,9 @@ on:
         required: false
 
 permissions:
-  contents: read
+  # write: to commit the posts' message numbers (for comments) and start a new deploy with them.
+  contents: write
+  actions: write
 
 concurrency:
   group: telegram
@@ -52,3 +54,26 @@ jobs:
           TELEGRAM_IV_RHASH: ${{ vars.TELEGRAM_IV_RHASH }}
           EDIT_MESSAGE_ID: ${{ inputs.edit }}
         run: node .github/scripts/telegram-announce.mjs
+
+      # The comments under a post need its message number in the channel: commit the numbers the
+      # script recorded to main, then deploy again so the pages show the comments. (A push made with
+      # GITHUB_TOKEN does not start other workflows, so the deploy is started explicitly.)
+      - name: Save message numbers for comments
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- src/data/telegram-posts.json; then
+            echo "No new message numbers."
+            exit 0
+          fi
+          cp src/data/telegram-posts.json "$RUNNER_TEMP/telegram-posts.json"
+          git fetch origin main
+          git checkout -B main origin/main
+          # Merge with main's copy, so numbers added there by hand in the meantime are kept.
+          node -e 'const fs=require("fs"),f="src/data/telegram-posts.json";const main=fs.existsSync(f)?JSON.parse(fs.readFileSync(f,"utf8")):{};const ours=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));const all={...main,...ours};fs.writeFileSync(f,JSON.stringify(Object.fromEntries(Object.entries(all).sort()),null,2)+"\n")' "$RUNNER_TEMP/telegram-posts.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/telegram-posts.json
+          git commit -m "Telegram: message numbers for comments"
+          git push origin main
+          gh workflow run deploy.yml --ref main
