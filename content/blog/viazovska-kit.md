@@ -47,4 +47,6 @@ There's a personal reason this talk hit home. I'm working on a problem from her 
 
 My project, [spherical-designs-certified](https://github.com/dmytrozahor/spherical-designs-certified), works on the ordinary 2-sphere. It gives computer-assisted proofs that t-designs with about t²/2 points exist for every t from 2 to 45, roughly half the (t+1)² points for which rigorous proofs were known before. Each case comes with a certificate you can re-check with interval arithmetic. It's not peer reviewed yet, so independent checks are very welcome.
 
+And the best part: after the seminar I got to speak with her myself. It satisfied a good part of my scientific curiosity, and I came away with some new insights for my own work on spherical designs.
+
 Big thanks to KIT for hosting her. If she ever gives a talk near you, go. Get there early, though: the seats go fast.

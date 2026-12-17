@@ -48,4 +48,6 @@ Der Vortrag hat mich auch aus einem persönlichen Grund berührt. Ich arbeite se
 
 Mein Projekt, [spherical-designs-certified](https://github.com/dmytrozahor/spherical-designs-certified), arbeitet auf der gewöhnlichen 2-Sphäre. Es liefert computergestützte Beweise, dass t-Designs mit etwa t²/2 Punkten für jedes t von 2 bis 45 existieren, also etwa halb so viele wie die (t+1)² Punkte, für die es vorher strenge Beweise gab. Jeder Fall hat ein Zertifikat, das man mit Intervallarithmetik nachprüfen kann. Begutachtet ist das noch nicht, unabhängige Prüfungen sind also sehr willkommen.
 
+Und das Beste: Nach dem Seminar konnte ich selbst mit ihr sprechen. Das hat meine wissenschaftliche Neugier ein gutes Stück gestillt, und ich habe einige neue Einsichten für meine eigene Arbeit an sphärischen Designs mitgenommen.
+
 Danke ans KIT, dass sie in Karlsruhe zu Gast war. Wenn sie mal in eurer Nähe spricht: hingehen. Aber früh da sein, die Plätze sind schnell weg.
