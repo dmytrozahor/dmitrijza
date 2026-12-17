@@ -55,7 +55,9 @@ export function url(path = ''): string {
 export const postUrl = (post: Variant, lang?: Lang) =>
   url(`${post.collection}/${post.id}/`) + (lang ? `?lang=${lang}` : '');
 
-export const categoryUrl = (key: Category) => url(`/articles/category/${key}/`);
+// Sections open the one Articles page, filtered in place (same UI as its sidebar). The static
+// /articles/category/<key>/ pages stay for search engines and readers without JavaScript.
+export const categoryUrl = (key: Category) => url(`/articles/?section=${key}`);
 
 /** The category of an article (blog posts have none). */
 export function categoryOf(post: Variant) {
