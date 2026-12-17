@@ -572,6 +572,12 @@ a:hover .arrow {
   color: var(--text-faint);
 }
 
+/* Long unbroken text (URLs in references) wraps instead of widening the page on phones. */
+.prose p,
+.prose li {
+  overflow-wrap: break-word;
+}
+
 /* Tables: open, no boxes or stripes; numbers line up. Right-align numeric columns with `---:` in Markdown. */
 .prose table {
   width: 100%;
