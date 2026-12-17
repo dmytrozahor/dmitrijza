@@ -1,14 +1,18 @@
 ---
-// "New" badge for posts published in the last NEW_DAYS days.
+// "New" badge for the latest post of a section (Dmytro: highlight only the
+// newest one), shown only while it is under NEW_DAYS days old.
 // The site is static, so the badge ships hidden and a small script in
 // Base.astro shows it while the post is still new (no nightly rebuild needed).
-import { NEW_DAYS } from '../lib/posts';
+import { NEW_DAYS, getPosts, type Kind } from '../lib/posts';
 
 interface Props {
   date: Date;
+  kind: Kind;
   class?: string;
 }
-const { date, class: cls } = Astro.props;
+const { date, kind, class: cls } = Astro.props;
+const newest = (await getPosts(kind)).reduce((d, p) => (p.data.date > d ? p.data.date : d), new Date(0));
+const isLatest = date.getTime() === newest.getTime();
 ---
 
-<span class:list={['new-badge', cls]} data-new-date={date.toISOString()} data-new-days={NEW_DAYS} hidden>New</span>
+{isLatest && <span class:list={['new-badge', cls]} data-new-date={date.toISOString()} data-new-days={NEW_DAYS} hidden>New</span>}

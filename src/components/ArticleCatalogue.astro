@@ -193,7 +193,7 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
               <li data-min={minutes} data-cat={post.data.category} data-tags={post.data.tags.map(slugifyTag).join(' ')} hidden={!onPage}>
                 <a class="tile" href={postUrl(post)} lang={post.lang} data-new-row>
                   <div class="tile-media" data-cat={post.data.category}>
-                    <NewBadge date={post.data.date} class="on-cover" />
+                    <NewBadge kind="articles" date={post.data.date} class="on-cover" />
                     {post.data.cover ? (
                       <Image
                         src={post.data.cover}
@@ -255,7 +255,7 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
                   <span class="t">
                     {post.data.title}
                     {langBadge(post) && <span class="lang-badge">{langBadge(post)}</span>}
-                    <NewBadge date={post.data.date} />
+                    <NewBadge kind="articles" date={post.data.date} />
                   </span>
                   <span class="dek">{post.data.description}</span>
                 </span>

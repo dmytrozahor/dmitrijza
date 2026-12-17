@@ -79,7 +79,7 @@ const tagsOf = (p: Post) => p.data.tags.map(slugifyTag).join(' ');
                 </p>
                 <h3>
                   {latest.data.title}
-                  <NewBadge date={latest.data.date} />
+                  <NewBadge kind="blog" date={latest.data.date} />
                 </h3>
                 <p class="desc">{latest.data.description}</p>
                 <span class="read">
@@ -107,7 +107,7 @@ const tagsOf = (p: Post) => p.data.tags.map(slugifyTag).join(' ');
                           <span class="row-title">
                             {p.data.title}
                             {langBadge(p) && <span class="lang-badge">{langBadge(p)}</span>}
-                            <NewBadge date={p.data.date} />
+                            <NewBadge kind="blog" date={p.data.date} />
                           </span>
                           <span class="row-desc">{p.data.description}</span>
                         </span>

@@ -68,7 +68,7 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
                 </p>
                 <h3>
                   {lead.data.title}
-                  <NewBadge date={lead.data.date} />
+                  <NewBadge kind="articles" date={lead.data.date} />
                 </h3>
                 <p class="dek">{lead.data.description}</p>
               </div>
@@ -89,7 +89,7 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
                 </p>
                 <h3>
                   {p.data.title}
-                  <NewBadge date={p.data.date} />
+                  <NewBadge kind="articles" date={p.data.date} />
                 </h3>
               </a>
             ))
@@ -135,7 +135,7 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
                   <span class="list-name">
                     {p.data.title}
                     {langBadge(p) && <span class="lang-badge">{langBadge(p)}</span>}
-                    <NewBadge date={p.data.date} />
+                    <NewBadge kind="blog" date={p.data.date} />
                   </span>
                 </a>
               </li>
