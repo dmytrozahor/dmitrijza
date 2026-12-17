@@ -92,14 +92,14 @@ import Analytics from '../components/Analytics.astro';
         if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
       } catch {}
       // Pick the language version from ?lang= before first paint. Unknown values keep the default.
-      // Accepts any case and common aliases (ukr, ua, uk-UA, uk_UA, eng, en-GB, ...).
+      // Accepts any case and common aliases (ukr, ua, uk-UA, uk_UA, eng, en-GB, deu, de-DE, ...).
       try {
         var root = document.documentElement;
         var params = new URLSearchParams(location.search);
         var raw = params.get('lang');
         if (raw) {
           var code = raw.trim().toLowerCase().split(/[-_]/)[0];
-          var aliases = { ukr: 'uk', ua: 'uk', eng: 'en' };
+          var aliases = { ukr: 'uk', ua: 'uk', eng: 'en', deu: 'de', ger: 'de' };
           var wanted = aliases[code] || code;
           if (root.dataset.langs.split(' ').indexOf(wanted) >= 0) {
             root.dataset.lang = wanted;

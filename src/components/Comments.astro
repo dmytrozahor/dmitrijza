@@ -18,7 +18,8 @@ const channel = site.telegram.channel?.replace(/^@/, '');
 const text = {
   en: { title: 'Comments', open: 'Open the comments in Telegram' },
   uk: { title: 'Коментарі', open: 'Відкрити коментарі в Telegram' },
-}[lang === 'uk' ? 'uk' : 'en'];
+  de: { title: 'Kommentare', open: 'Kommentare in Telegram öffnen' },
+}[lang];
 ---
 
 {

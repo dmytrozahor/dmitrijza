@@ -116,7 +116,8 @@ body > main {
 
 /* Language versions of a post: only the one matching <html data-lang> is shown (see Base.astro). */
 html[data-lang='en'] [data-variant]:not([data-variant='en']),
-html[data-lang='uk'] [data-variant]:not([data-variant='uk']) {
+html[data-lang='uk'] [data-variant]:not([data-variant='uk']),
+html[data-lang='de'] [data-variant]:not([data-variant='de']) {
   display: none;
 }
 

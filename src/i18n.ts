@@ -1,12 +1,13 @@
 // Languages a post can be written in. English is the default.
 // A translation lives next to the English file: content/<collection>/<slug>.<lang>.md
-export const langs = ['en', 'uk'] as const;
+export const langs = ['en', 'uk', 'de'] as const;
 export type Lang = (typeof langs)[number];
 export const defaultLang: Lang = 'en';
 
 export const langInfo: Record<Lang, { label: string; short: string; locale: string; og: string }> = {
   en: { label: 'English', short: 'EN', locale: 'en-GB', og: 'en_US' },
   uk: { label: 'Українська', short: 'UK', locale: 'uk-UA', og: 'uk_UA' },
+  de: { label: 'Deutsch', short: 'DE', locale: 'de-DE', og: 'de_DE' },
 };
 
 // Interface text ("chrome"). Only English is used for now; fill in `uk` to translate the chrome later.

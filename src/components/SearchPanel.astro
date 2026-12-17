@@ -33,6 +33,7 @@ const { id, autofocus = false } = Astro.props;
       <button type="button" data-lang="" aria-pressed="true">All</button>
       <button type="button" data-lang="en" aria-pressed="false">EN</button>
       <button type="button" data-lang="uk" aria-pressed="false">UK</button>
+      <button type="button" data-lang="de" aria-pressed="false">DE</button>
     </div>
   </form>
   <p class="search-status" id={`${id}-status`} role="status" aria-live="polite"></p>
@@ -62,7 +63,7 @@ const { id, autofocus = false } = Astro.props;
     }));
 
   // /articles/<slug>/uk/ pages exist for search and Instant View; send readers to the normal page in that language.
-  const pretty = (href: string) => href.replace(/\/(articles|blog)\/([^/]+)\/(en|uk)\/$/, '/$1/$2/?lang=$3');
+  const pretty = (href: string) => href.replace(/\/(articles|blog)\/([^/]+)\/(en|uk|de)\/$/, '/$1/$2/?lang=$3');
 
   const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
 

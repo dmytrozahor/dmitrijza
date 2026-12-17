@@ -267,7 +267,7 @@ const added = git('diff', '--name-only', '--diff-filter=A', base, HEAD_SHA, '--'
   .split('\n')
   .filter((f) => /^content\/(articles|blog)\/.+\.md$/.test(f));
 console.log(`Comparing ${base.slice(0, 7)}..${HEAD_SHA.slice(0, 7)}: ${added.length} new post file(s).`);
-if (editId && new Set(added.map((f) => f.replace(/\.(en|uk)\.md$/, '.md'))).size !== 1) {
+if (editId && new Set(added.map((f) => f.replace(/\.(en|uk|de)\.md$/, '.md'))).size !== 1) {
   console.log(`::error::Editing message ${editId} needs exactly one post in the range; found ${added.length} file(s).`);
   process.exit(1);
 }
@@ -275,17 +275,17 @@ if (editId && new Set(added.map((f) => f.replace(/\.(en|uk)\.md$/, '.md'))).size
 const posts = new Map(); // "<collection>/<name>" -> collection, file name, URL slug
 for (const file of added) {
   const [, collection, rest] = file.match(/^content\/(articles|blog)\/(.+)\.md$/);
-  const name = rest.replace(/\.(en|uk)$/, '');
+  const name = rest.replace(/\.(en|uk|de)$/, '');
   posts.set(`${collection}/${name}`, { collection, name, slug: name.toLowerCase().replace(/\s+/g, '-') });
 }
 
 let failed = false;
 for (const { collection, name, slug } of posts.values()) {
-  const variants = ['', '.en', '.uk']
+  const variants = ['', '.en', '.uk', '.de']
     .map((s) => `content/${collection}/${name}${s}.md`)
     .filter((f) => fs.existsSync(f))
     .map((file) => ({ file, ...readPost(file) }));
-  for (const v of variants) v.lang = v.data.lang ?? (v.file.endsWith('.uk.md') ? 'uk' : 'en');
+  for (const v of variants) v.lang = v.data.lang ?? (v.file.match(/\.(uk|de)\.md$/)?.[1] ?? 'en');
 
   if (variants.length === 0 || variants.some((v) => v.data.draft === true)) continue;
   if (variants.some((v) => v.data.telegram === false)) {
