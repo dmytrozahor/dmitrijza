@@ -16,18 +16,14 @@ const { collection, slug, lang } = Astro.props;
 const id = (posts as Record<string, number>)[`${collection}/${slug}`];
 const channel = site.telegram.channel?.replace(/^@/, '');
 const text = {
-  en: { title: 'Comments', note: 'Comments come from the Telegram channel', open: 'Open in Telegram', join: 'To comment, sign in with Telegram.' },
-  uk: { title: 'Коментарі', note: 'Коментарі з Telegram-каналу', open: 'Відкрити в Telegram', join: 'Щоб прокоментувати, увійдіть через Telegram.' },
+  en: { title: 'Comments', open: 'Open the comments in Telegram' },
+  uk: { title: 'Коментарі', open: 'Відкрити коментарі в Telegram' },
 }[lang === 'uk' ? 'uk' : 'en'];
 ---
 
 {
   id && channel && (
-    <section class="comments" aria-labelledby={`comments-${lang}`} data-discussion={`${channel}/${id}`} data-pagefind-ignore>
-      <h2 class="comments-title" id={`comments-${lang}`}>{text.title}</h2>
-      <p class="comments-note">
-        {text.note}{' '}<a href={`https://t.me/${channel}/${id}?comment=1`}>@{channel}</a>. {text.join}
-      </p>
+    <section class="comments" aria-label={text.title} data-discussion={`${channel}/${id}`} data-pagefind-ignore>
       <div class="comments-widget" />
       <noscript>
         <a href={`https://t.me/${channel}/${id}?comment=1`}>{text.open}</a>
@@ -83,20 +79,15 @@ const text = {
     padding-top: 1.5rem;
     border-top: 1px solid var(--border);
   }
-  .comments-title {
-    margin: 0 0 0.4rem;
-    font-size: 1.25rem;
-  }
-  .comments-note {
-    margin: 0 0 1rem;
-    font-size: 0.92rem;
-    color: var(--text-muted);
-  }
   .comments-widget {
     min-height: 120px;
   }
+  /* The widget follows prefers-color-scheme inside its frame: tell it the site's theme, not the system's. */
   .comments-widget :global(iframe) {
     width: 100% !important;
-    color-scheme: normal;
+    color-scheme: light;
+  }
+  :global([data-theme='dark']) .comments-widget :global(iframe) {
+    color-scheme: dark;
   }
 </style>
