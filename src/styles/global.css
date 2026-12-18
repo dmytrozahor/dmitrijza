@@ -1204,6 +1204,10 @@ a:hover .arrow {
 :root[data-theme='dark'] .prose img.only-dark {
   display: block;
 }
+/* The static picture behind an interactive chart: [hidden] must beat the display rules above. */
+.prose img[hidden] {
+  display: none !important;
+}
 
 /* Interactive charts (src/scripts/charts.ts): the house palette as variables, per theme. */
 :root {
