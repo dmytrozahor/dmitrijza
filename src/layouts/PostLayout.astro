@@ -3,6 +3,9 @@ import { render } from 'astro:content';
 import Base from './Base.astro';
 import { Image } from 'astro:assets';
 import Illustration from '../components/Illustration.astro';
+import PartsCard from '../components/PartsCard.astro';
+import PartsRail from '../components/PartsRail.astro';
+import { outline } from '../lib/parts';
 import 'katex/dist/katex.min.css';
 import { ogImagePath, postLd, regionCode } from '../lib/seo';
 import { langInfo, t, type Lang } from '../i18n';
@@ -41,8 +44,14 @@ const place = post.data.place;
 // Every language version is rendered; a script in Base.astro picks the one to show (?lang=).
 const variants = await Promise.all(
   (only ? [lead] : post.variants).map(async (v) => {
-    const { Content, headings } = await render(v);
-    return { v, Content, toc: headings.filter((h) => h.depth === 2), locale: langInfo[v.lang].locale };
+    const { Content, headings, remarkPluginFrontmatter } = await render(v);
+    return {
+      v,
+      Content,
+      toc: headings.filter((h) => h.depth === 2),
+      parts: outline(headings, v.body, remarkPluginFrontmatter?.partMinutes),
+      locale: langInfo[v.lang].locale,
+    };
   }),
 );
 const pageUrl = new URL(postUrl(post), Astro.site);
@@ -153,12 +162,13 @@ import Comments from '../components/Comments.astro';
     }
 
     {
-      variants.map(({ v, Content, toc }) => {
+      variants.map(({ v, Content, toc, parts }) => {
         // Full-text search (Pagefind) indexes each language version once: the default one on this page,
         // the others on their /<slug>/<lang>/ pages.
         const indexed = only ? only !== post.lang : v.lang === post.lang;
         return (
-        <div class="layout" data-variant={v.lang} lang={v.lang}>
+        <div class:list={['layout', { 'has-parts': parts }]} data-variant={v.lang} lang={v.lang}>
+          {parts && <PartsRail o={parts} label={t.contents} />}
           <div class="prose" data-pagefind-body={indexed ? '' : undefined}>
             {indexed && (
               <div hidden data-pagefind-ignore>
@@ -171,10 +181,11 @@ import Comments from '../components/Comments.astro';
                 <span data-pagefind-meta="description">{v.data.description}</span>
               </div>
             )}
+            {parts && <PartsCard o={parts} />}
             <Content />
             <p class="end-steps" data-pagefind-ignore><Steps size={34} label="End of article" /></p>
           </div>
-          {toc.length > 2 && (
+          {!parts && toc.length > 2 && (
             <aside class="toc" aria-label="On this page">
               <p class="toc-label">{t.contents}</p>
               <ol>
@@ -253,33 +264,87 @@ import Comments from '../components/Comments.astro';
     if (a.dataset.langLink === lang) a.setAttribute('aria-current', 'true');
   }
 
-  // Highlight the table-of-contents entry for the section currently being read,
-  // in the language version that is shown.
-  const shown = document.querySelector<HTMLElement>(`.layout[data-variant="${lang}"]`) ?? document;
-  const links = [...shown.querySelectorAll<HTMLAnchorElement>('.toc a')];
-  const sections = links
-    .map((a) => shown.querySelector<HTMLElement>(`#${CSS.escape(decodeURIComponent(a.getAttribute('href')!.slice(1)))}`))
-    .filter((el): el is HTMLElement => el !== null);
+  // In-page jumps (contents, part links, footnotes): lazy images above the target load while the page
+  // scrolls and push the target down, so once the scroll settles, land on the target again.
+  document.querySelector('.post')?.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+    const id = a && decodeURIComponent(a.getAttribute('href')!.slice(1));
+    const target = id ? document.getElementById(id) : null;
+    if (!target) return;
+    let done = false;
+    const settle = () => {
+      if (done) return;
+      done = true;
+      const want = (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + (parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
+      if (Math.abs(target.getBoundingClientRect().top - want) > 4) target.scrollIntoView({ behavior: 'instant' as ScrollBehavior });
+    };
+    addEventListener('scrollend', settle, { once: true });
+    setTimeout(settle, 1500); // browsers without scrollend
+  });
 
-  if (sections.length > 0) {
-    const offset = 120; // a heading counts as "current" once it scrolls past the sticky header
+  // Highlight the contents entry for the section being read, in the language version that is shown:
+  // the plain table of contents, or the parts rail and bar of a multi-part article.
+  const shown = document.querySelector<HTMLElement>(`.layout[data-variant="${lang}"]`) ?? document;
+  const rail = shown.querySelector<HTMLElement>('[data-rail]');
+  const links = [...shown.querySelectorAll<HTMLAnchorElement>(rail ? '[data-rail] a[data-spy]' : '.toc a')];
+  const byId = (a: HTMLAnchorElement) => document.getElementById(decodeURIComponent(a.getAttribute('href')!.slice(1)));
+  const spots = links.map((a) => ({ a, el: byId(a) })).filter((s): s is { a: HTMLAnchorElement; el: HTMLElement } => s.el !== null);
+
+  if (spots.length > 0) {
+    const prose = shown.querySelector<HTMLElement>('.prose');
+    const bar = shown.querySelector<HTMLElement>('[data-partbar]');
+    const now = bar?.querySelector<HTMLElement>('[data-pb-now]');
+    const list = bar?.querySelector<HTMLElement>('[data-pb-list]');
+    const toggle = bar?.querySelector<HTMLButtonElement>('[data-pb-toggle]');
+    const partEls = rail ? [...rail.querySelectorAll<HTMLElement>('.rail-part')] : [];
+    const total = Number(rail?.dataset.total ?? 0);
+    const nParts = Number(rail?.dataset.parts ?? 0);
+    const intro = now?.textContent ?? '';
     let ticking = false;
+
+    // A heading is "current" once it reaches where an anchor jump puts it (below the sticky header
+    // and, on phones, the contents bar), plus a little slack. Read from CSS so a click on an entry
+    // always highlights that entry.
+    const line = (el: HTMLElement) =>
+      (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + (parseFloat(getComputedStyle(el).scrollMarginTop) || 0) + 12;
 
     const update = () => {
       ticking = false;
-      let current: HTMLElement | undefined;
-      for (const section of sections) {
-        if (section.getBoundingClientRect().top - offset > 0) break;
-        current = section;
+      let current: (typeof spots)[number] | undefined;
+      for (const s of spots) {
+        if (s.el.getBoundingClientRect().top - line(s.el) > 0) break;
+        current = s;
       }
       const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-      if (atBottom) current = sections[sections.length - 1];
+      if (atBottom) current = spots[spots.length - 1];
 
-      for (const a of links) {
-        const active = current !== undefined && a.getAttribute('href') === `#${current.id}`;
+      for (const { a } of spots) {
+        const active = a === current?.a;
         a.classList.toggle('active', active);
         if (active) a.setAttribute('aria-current', 'location');
         else a.removeAttribute('aria-current');
+      }
+      if (!rail) return;
+
+      // Parts: the current one expands, those before it count as read.
+      const part = current?.a.closest<HTMLElement>('.rail-part');
+      const n = Number(part?.dataset.part ?? 0);
+      const after = !part && current !== undefined && partEls.length > 0 && spots.indexOf(current) > spots.findIndex((s) => s.a.closest('.rail-part'));
+      for (const p of partEls) {
+        const pn = Number(p.dataset.part);
+        p.classList.toggle('current', pn === n);
+        p.classList.toggle('read', after || (n > 0 && pn < n));
+      }
+      for (const li of list?.querySelectorAll<HTMLElement>('li[data-part]') ?? []) li.classList.toggle('current', Number(li.dataset.part) === n);
+      if (now) now.textContent = part ? `Part ${n} of ${nParts} · ${part.dataset.title}` : current ? current.a.textContent!.trim() : intro;
+
+      // Progress through the article text, and minutes left.
+      if (prose) {
+        const r = prose.getBoundingClientRect();
+        const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - window.innerHeight)));
+        for (const s of shown.querySelectorAll<HTMLElement>('[data-progress]')) s.style.width = `${(p * 100).toFixed(1)}%`;
+        const left = rail.querySelector('[data-left]');
+        if (left) left.textContent = String(Math.max(0, Math.ceil(total * (1 - p))));
       }
     };
 
@@ -289,6 +354,18 @@ import Comments from '../components/Comments.astro';
         requestAnimationFrame(update);
       }
     };
+
+    // Phones: the contents drawer opens from the bar and closes when an entry is picked.
+    toggle?.addEventListener('click', () => {
+      const open = list!.hidden;
+      list!.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+    list?.addEventListener('click', (e) => {
+      if (!(e.target as Element).closest('a')) return;
+      list.hidden = true;
+      toggle?.setAttribute('aria-expanded', 'false');
+    });
 
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
@@ -379,6 +456,29 @@ import Comments from '../components/Comments.astro';
     display: grid;
     grid-template-columns: minmax(0, 1fr) 220px;
     gap: 48px;
+  }
+  /* Multi-part articles: a wider page with the contents rail on the right. */
+  .post:has(.layout.has-parts) {
+    max-width: calc(var(--max-read) + 120px);
+  }
+  .layout.has-parts {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+  .layout.has-parts > .prose {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .layout.has-parts > :global(.rail) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  @media (max-width: 999px) {
+    .layout.has-parts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .layout.has-parts > .prose {
+      grid-row: auto;
+    }
   }
   .toc {
     position: sticky;

@@ -1063,3 +1063,89 @@ a:hover .arrow {
   color: var(--accent);
   font-weight: 600;
 }
+
+/* Multi-part articles (UI spec H; markup from src/lib/rehype-parts.mjs). Parts carry the numbers:
+   their sections are 2.1, 2.2 …; the other h2s (intro, Limits, Sources …) and their h3s are unnumbered. */
+.post .prose:has(h2.part) h2::before,
+.post .prose:has(h2.part) h3::before {
+  content: none;
+}
+.post .prose:has(h2.part) h3[data-no]::before {
+  content: attr(data-no) '\2002';
+  color: var(--text-faint);
+  font-weight: 600;
+}
+.prose .part-eyebrow {
+  margin: 3.2em 0 0;
+  padding-top: 18px;
+  border-top: 3px solid var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.prose h2.part {
+  scroll-margin-top: 130px; /* room for the "Part N of M" line above it */
+  margin: 0.3em 0 0.2em;
+  padding-top: 0;
+  border-top: 0;
+  font-size: clamp(1.8rem, 1.2rem + 2vw, 2.5rem);
+  line-height: 1.15;
+}
+.prose .part-meta {
+  margin: 0 0 1.6em;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: right;
+}
+.prose .part-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 2.4em 0 0;
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+}
+.prose .part-nav a {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  line-height: 1.35;
+  text-decoration: none;
+}
+.prose .part-nav a:hover {
+  border-color: var(--accent);
+}
+.prose .part-nav a span {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent);
+}
+.prose .part-nav .part-next {
+  grid-column: 2;
+  text-align: right;
+}
+/* Below 1000px a contents bar sits under the header: anchor jumps land below both. */
+@media (max-width: 999px) {
+  .post .prose:has(h2.part) :is(h2, h3) {
+    scroll-margin-top: 150px;
+  }
+  .post .prose h2.part {
+    scroll-margin-top: 190px;
+  }
+}
+@media (max-width: 560px) {
+  .prose .part-nav {
+    grid-template-columns: 1fr;
+  }
+  .prose .part-nav .part-next {
+    grid-column: 1;
+  }
+}

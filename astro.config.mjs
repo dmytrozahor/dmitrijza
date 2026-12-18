@@ -4,6 +4,7 @@ import sitemap from '@astrojs/sitemap';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import rehypeFigures from './src/lib/rehype-figures.mjs';
+import rehypeParts from './src/lib/rehype-parts.mjs';
 import { postDates } from './src/lib/post-dates.mjs';
 
 const dates = postDates();
@@ -31,7 +32,7 @@ export default defineConfig({
   markdown: {
     // $inline$ and $$block$$ LaTeX in Markdown, rendered at build time with KaTeX.
     remarkPlugins: [remarkMath],
-    rehypePlugins: [rehypeKatex, rehypeFigures],
+    rehypePlugins: [rehypeKatex, rehypeFigures, rehypeParts],
     shikiConfig: { themes: { light: 'github-light', dark: 'dracula' } },
   },
 });

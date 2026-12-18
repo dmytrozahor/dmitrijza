@@ -1,0 +1,120 @@
+---
+// "In this article" overview for multi-part articles (UI spec H), shown after the lede.
+import { pad, type Outline } from '../lib/parts';
+
+interface Props {
+  o: Outline;
+}
+const { o } = Astro.props;
+const extra = [...o.front, ...o.back];
+---
+
+<section class="parts-card" aria-label="In this article" data-pagefind-ignore>
+  <header class="pc-head">
+    <p class="pc-label">In this article</p>
+    <p class="pc-sum">{o.parts.length} parts · ~{o.minutes} min</p>
+  </header>
+  <ol class="pc-list">
+    {
+      o.parts.map((p) => (
+        <li>
+          <a href={`#${p.slug}`}>
+            <span class="pc-no">{pad(p.n)}</span>
+            <span class="pc-title">{p.title}</span>
+            <span class="pc-min">{p.minutes} min</span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+  {
+    extra.length > 0 && (
+      <p class="pc-more">
+        Also:{' '}
+        {extra.map((h, i) => (
+          <>
+            {i > 0 && ' · '}
+            <a href={`#${h.slug}`}>{h.text}</a>
+          </>
+        ))}
+      </p>
+    )
+  }
+</section>
+
+<style>
+  .parts-card {
+    margin: 0 0 2.4em;
+    padding: 20px 22px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-card, var(--bg));
+    font-family: var(--font-sans);
+  }
+  .pc-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .pc-label {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .pc-sum {
+    margin: 0;
+    font: 13px var(--font-mono);
+    color: var(--text-muted);
+  }
+  .pc-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 28px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pc-list li {
+    border-top: 1px solid var(--border);
+  }
+  .pc-list a {
+    display: grid;
+    grid-template-columns: 2.2em 1fr auto;
+    gap: 10px;
+    align-items: baseline;
+    padding: 9px 0;
+    color: var(--text);
+    font-size: 0.95rem;
+    line-height: 1.35;
+    text-decoration: none;
+  }
+  .pc-list a:hover .pc-title {
+    color: var(--accent);
+  }
+  .pc-no {
+    font: 600 1.15rem var(--font-mono);
+    color: var(--accent);
+  }
+  .pc-min {
+    font: 12px var(--font-mono);
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .pc-more {
+    margin: 10px 0 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+  @media (max-width: 640px) {
+    .pc-list {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

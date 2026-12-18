@@ -1,0 +1,322 @@
+---
+// Contents for multi-part articles (UI spec H): a sticky rail on wide screens (parts with their
+// sections, minutes left, progress) and a slim sticky bar with a contents drawer on narrow ones.
+// PostLayout's script keeps both in step with the reading position.
+import { pad, type Outline } from '../lib/parts';
+
+interface Props {
+  o: Outline;
+  label: string;
+}
+const { o, label } = Astro.props;
+const total = o.parts.length;
+---
+
+<div class="partbar" data-partbar data-pagefind-ignore>
+  <div class="pb-row">
+    <p class="pb-now" data-pb-now>{label}</p>
+    <button type="button" class="pb-toggle" data-pb-toggle aria-expanded="false">{label} <span aria-hidden="true">▾</span></button>
+  </div>
+  <div class="pb-bar" aria-hidden="true"><span data-progress></span></div>
+  <ol class="pb-list" data-pb-list hidden>
+    {
+      o.front.map((h) => (
+        <li class="matter">
+          <a href={`#${h.slug}`}>{h.text}</a>
+        </li>
+      ))
+    }
+    {
+      o.parts.map((p) => (
+        <li data-part={p.n}>
+          <a href={`#${p.slug}`}>
+            <span class="rp-no">{pad(p.n)}</span>
+            <span>{p.title}</span>
+          </a>
+        </li>
+      ))
+    }
+    {
+      o.back.map((h) => (
+        <li class="matter">
+          <a href={`#${h.slug}`}>{h.text}</a>
+        </li>
+      ))
+    }
+  </ol>
+</div>
+
+<aside class="rail" aria-label={label} data-rail data-total={o.minutes} data-parts={total}>
+  <div class="rail-head">
+    <p class="rail-label">{label}</p>
+    <p class="rail-left"><span data-left>{o.minutes}</span> min left</p>
+  </div>
+  <div class="rail-bar" aria-hidden="true"><span data-progress></span></div>
+  {
+    o.front.length > 0 && (
+      <ul class="rail-matter">
+        {o.front.map((h) => (
+          <li>
+            <a href={`#${h.slug}`} data-spy>
+              {h.text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  <ol class="rail-parts">
+    {
+      o.parts.map((p) => (
+        <li class="rail-part" data-part={p.n} data-title={p.title}>
+          <a href={`#${p.slug}`} class="rp" data-spy>
+            <span class="rp-no">{pad(p.n)}</span>
+            <span class="rp-title">{p.title}</span>
+            <span class="rp-min">{p.minutes} min</span>
+          </a>
+          {p.sections.length > 0 && (
+            <ol class="rail-secs">
+              {p.sections.map((s) => (
+                <li>
+                  <a href={`#${s.slug}`} data-spy>
+                    <span class="rs-no">{s.no}</span> {s.text}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          )}
+        </li>
+      ))
+    }
+  </ol>
+  {
+    o.back.length > 0 && (
+      <ul class="rail-matter">
+        {o.back.map((h) => (
+          <li>
+            <a href={`#${h.slug}`} data-spy>
+              {h.text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</aside>
+
+<style>
+  /* Wide screens: the rail. */
+  .rail {
+    position: sticky;
+    top: 88px;
+    align-self: start;
+    max-height: calc(100vh - 104px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    scrollbar-width: thin;
+  }
+  .rail-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .rail-label {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .rail-left {
+    margin: 0;
+    font: 12px var(--font-mono);
+    color: var(--text-muted);
+  }
+  .rail-bar,
+  .pb-bar {
+    height: 3px;
+    margin: 8px 0 10px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .rail-bar span,
+  .pb-bar span {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: var(--accent);
+  }
+  .rail ul,
+  .rail ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rail-matter a {
+    display: block;
+    padding: 4px 8px;
+    color: var(--text-muted);
+    line-height: 1.35;
+    text-decoration: none;
+  }
+  .rail-matter {
+    margin: 4px 0 !important;
+  }
+  .rail a:hover {
+    color: var(--accent);
+  }
+  .rp {
+    display: grid;
+    grid-template-columns: 2em 1fr auto;
+    gap: 8px;
+    align-items: baseline;
+    padding: 7px 8px;
+    border-radius: 6px;
+    color: var(--text);
+    line-height: 1.35;
+    text-decoration: none;
+  }
+  .rp-no {
+    font: 600 12px var(--font-mono);
+    color: var(--text-muted);
+  }
+  .rp-min {
+    font: 11px var(--font-mono);
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .rail-part.read .rp-no {
+    color: var(--accent);
+  }
+  .rail-part.current .rp {
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
+  .rail-part.current .rp-no {
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: var(--accent);
+    color: #fff;
+    justify-self: start;
+  }
+  :global([data-theme='dark']) .rail-part.current .rp-no {
+    color: var(--bg);
+  }
+  .rail-secs {
+    display: none;
+    margin: 2px 0 6px 18px !important;
+    border-left: 2px solid var(--border);
+  }
+  .rail-part.current .rail-secs {
+    display: block;
+  }
+  .rail-secs a {
+    display: block;
+    margin-left: -2px;
+    padding: 4px 0 4px 12px;
+    border-left: 2px solid transparent;
+    color: var(--text-muted);
+    line-height: 1.35;
+    text-decoration: none;
+  }
+  .rs-no {
+    font: 11px var(--font-mono);
+  }
+  .rail a.active:not(.rp) {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .rail-secs a.active {
+    border-left-color: var(--accent);
+  }
+
+  /* Narrow screens: a slim bar under the header with a contents drawer. */
+  .partbar {
+    display: none;
+    position: sticky;
+    top: 64px;
+    z-index: 20;
+    margin: 0 calc(-1 * clamp(20px, 3vw, 40px)) 16px;
+    padding: 8px clamp(20px, 3vw, 40px) 0;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    font-family: var(--font-sans);
+  }
+  .pb-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .pb-now {
+    margin: 0;
+    min-width: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .pb-toggle {
+    flex: none;
+    min-height: 36px;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-card, var(--bg));
+    color: var(--text);
+    font: 500 0.85rem var(--font-sans);
+    cursor: pointer;
+  }
+  .pb-bar {
+    margin: 8px 0 0;
+    border-radius: 0;
+  }
+  /* The drawer floats over the text, so opening or closing it never moves the page. */
+  .pb-list {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: 65vh;
+    overflow-y: auto;
+    margin: 0;
+    padding: 4px clamp(20px, 3vw, 40px) 8px;
+    list-style: none;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+  }
+  .pb-list[hidden] {
+    display: none;
+  }
+  .pb-list a {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    line-height: 1.3;
+    text-decoration: none;
+  }
+  .pb-list .matter a {
+    color: var(--text-muted);
+  }
+  .pb-list li.current a {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  @media (max-width: 999px) {
+    .rail {
+      display: none;
+    }
+    .partbar {
+      display: block;
+    }
+  }
+</style>
