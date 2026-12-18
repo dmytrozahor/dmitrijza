@@ -6,6 +6,7 @@ import rehypeKatex from 'rehype-katex';
 import rehypeFigures from './src/lib/rehype-figures.mjs';
 import rehypeParts from './src/lib/rehype-parts.mjs';
 import rehypeTables from './src/lib/rehype-tables.mjs';
+import rehypeCharts from './src/lib/rehype-charts.mjs';
 import remarkDarkImages from './src/lib/remark-dark-images.mjs';
 import { postDates } from './src/lib/post-dates.mjs';
 
@@ -34,7 +35,7 @@ export default defineConfig({
   markdown: {
     // $inline$ and $$block$$ LaTeX in Markdown, rendered at build time with KaTeX.
     remarkPlugins: [remarkMath, remarkDarkImages],
-    rehypePlugins: [rehypeKatex, rehypeFigures, rehypeTables, rehypeParts],
+    rehypePlugins: [rehypeKatex, rehypeFigures, rehypeCharts, rehypeTables, rehypeParts],
     shikiConfig: { themes: { light: 'github-light', dark: 'dracula' } },
   },
 });

@@ -1204,3 +1204,75 @@ a:hover .arrow {
 :root[data-theme='dark'] .prose img.only-dark {
   display: block;
 }
+
+/* Interactive charts (src/scripts/charts.ts): the house palette as variables, per theme. */
+:root {
+  --ch-bg: #fafaf9;
+  --ch-text: #17171a;
+  --ch-muted: #4a4a52;
+  --ch-faint: #65656e;
+  --ch-grid: #e3e3df;
+  --ch-axis: #c9c9c3;
+  --ch-accent: #4c2fb3;
+  --ch-context: #c9c9c3;
+  --ch-ru: #b45309;
+  --ch-ua: #0e7490;
+  --ch-ru_soft: #e9c9a6;
+  --ch-ua_soft: #a9d3de;
+}
+:root[data-theme='dark'] {
+  --ch-bg: #141416;
+  --ch-text: #ececef;
+  --ch-muted: #b4b4bc;
+  --ch-faint: #8d8d96;
+  --ch-grid: #2a2a2e;
+  --ch-axis: #45454c;
+  --ch-accent: #a996ff;
+  --ch-context: #4a4a52;
+  --ch-ru: #e0913f;
+  --ch-ua: #3fb3cf;
+  --ch-ru_soft: #6b4a2a;
+  --ch-ua_soft: #2a5561;
+}
+.prose .ichart {
+  margin: 1.5em 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.prose figure > .ichart {
+  margin: 0 0 0.6em;
+}
+.ichart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ichart [data-tip] {
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.ichart [data-tip]:focus {
+  outline: none;
+}
+.ichart.hot [data-tip]:not(.on) {
+  opacity: 0.35;
+}
+.ichart [data-tip].on {
+  stroke: var(--ch-text);
+  stroke-width: 1;
+}
+.ichart-tip {
+  position: fixed;
+  z-index: 100;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--bg);
+  font: 500 13px/1.35 var(--font-sans);
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.ichart-tip[hidden] {
+  display: none;
+}

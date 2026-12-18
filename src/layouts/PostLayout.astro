@@ -228,6 +228,8 @@ import Comments from '../components/Comments.astro';
 </Base>
 
 <script>
+  import { initCharts } from '../scripts/charts';
+  initCharts();
   // Code blocks: a header bar with the language (from Shiki's data-language) and a Copy button.
   for (const pre of document.querySelectorAll<HTMLPreElement>('.prose pre.astro-code')) {
     const block = document.createElement('div');
