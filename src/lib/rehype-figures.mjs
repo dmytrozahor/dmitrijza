@@ -22,15 +22,17 @@ export default function rehypeFigures() {
       if (node.tagName !== 'p' || !parent || index === undefined) return;
       const children = node.children.filter((c) => !(c.type === 'text' && !c.value.trim()));
       const img = children[0];
-      if (children.length !== 1 || img.type !== 'element' || img.tagName !== 'img' || !img.properties?.title) return;
+      // One image, or a light/dark pair (remark-dark-images.mjs); the caption comes from the first.
+      const imgs = children.filter((c) => c.type === 'element' && c.tagName === 'img');
+      if (imgs.length !== children.length || imgs.length > 2 || !img.properties?.title) return;
 
       const caption = String(img.properties.title);
-      delete img.properties.title;
+      for (const i of imgs) delete i.properties.title;
       parent.children[index] = {
         type: 'element',
         tagName: 'figure',
         properties: {},
-        children: [img, { type: 'element', tagName: 'figcaption', properties: {}, children: [{ type: 'text', value: caption }] }],
+        children: [...imgs, { type: 'element', tagName: 'figcaption', properties: {}, children: [{ type: 'text', value: caption }] }],
       };
     });
   };
