@@ -12,14 +12,25 @@ const host = site.analytics.posthogHost;
   // What is measured, and nothing more:
   // - page views and page leaves (PostHog adds how far the page was scrolled on leave);
   // - on articles and blog posts: scroll depth at 25/50/75/100% and "post_read" when the end of the text is reached;
-  // - clicks on links to other sites (the link's address only).
+  // - clicks on links to other sites (the link's address only);
+  // - the country, worked out here from the browser's time zone. PostHog drops the IP address in cookieless
+  //   mode before its own location lookup, so without this its country map stays empty.
   // No cookies, localStorage or sessionStorage (cookieless_mode 'always' + memory persistence), no person
   // profiles, no autocapture of clicks or text, no session replay, surveys, heatmaps or feature flags.
   // Visitors who send Do Not Track are not counted.
   const meta = document.querySelector<HTMLMetaElement>('meta[name="posthog"]');
   if (meta?.content) {
     const start = async () => {
-      const { default: posthog } = await import('posthog-js/dist/module.slim.no-external');
+      const [{ default: posthog }, { countryOfTimeZone }] = await Promise.all([
+        import('posthog-js/dist/module.slim.no-external'),
+        import('../lib/timezone-countries'),
+      ]);
+      const code = countryOfTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+      // PostHog's own property names, so its map, country list and filters work as they are.
+      const country = code && {
+        $geoip_country_code: code,
+        $geoip_country_name: new Intl.DisplayNames(['en'], { type: 'region' }).of(code),
+      };
       posthog.init(meta.content, {
         api_host: meta.dataset.host,
         cookieless_mode: 'always',
@@ -40,6 +51,10 @@ const host = site.analytics.posthogHost;
         disable_external_dependency_loading: true,
         advanced_disable_flags: true,
         save_referrer: false,
+        before_send: (event) => {
+          if (event && country) Object.assign(event.properties, country);
+          return event;
+        },
       });
 
       // Outbound links.
