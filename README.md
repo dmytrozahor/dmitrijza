@@ -16,6 +16,11 @@ Both versions share one URL, `/blog/alter-mannheim/`. Add `?lang=uk` to show the
 it (or with an unknown value) the English one is shown. A post may exist in Ukrainian only; then that is its
 default. Languages are configured in `src/i18n.ts`.
 
+## Charts
+
+Interactive charts, plots and maps are files in `content/charts/`, placed with `![alt](chart:name)`. See
+[docs/charts.md](docs/charts.md).
+
 ## Telegram announcements
 
 After each successful deploy, `.github/workflows/telegram.yml` posts newly added posts to a Telegram channel:

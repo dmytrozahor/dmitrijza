@@ -39,6 +39,8 @@ body: $layout/div[has-class("prose")]
 @split_parent: $body//p/img
 
 @remove: $body//figure[has-class("ill-figure")]
+# Charts: keep only the picture version of each (docs/charts.md).
+@remove: $body//figure[has-class("chart-fig")]/*[not(self::img) and not(self::figcaption)]
 @remove: $body//svg
 
 @replace_tag(<blockquote>): $body//div[has-class("callout")]
