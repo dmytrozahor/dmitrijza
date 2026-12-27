@@ -9,6 +9,7 @@ import interWoff2 from '@fontsource-variable/inter/files/inter-latin-wght-normal
 import serifWoff2 from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import Opening from '../components/Opening.astro';
 import { site } from '../site.config';
 import { url } from '../lib/posts';
 import { defaultLang, langInfo, type Lang } from '../i18n';
@@ -111,6 +112,23 @@ import Analytics from '../components/Analytics.astro';
           }
         }
       } catch {}
+      // Opening animation (Opening.astro): one of the two at random, on the first page of a visit.
+      // Skipped for reduced motion, background tabs and visitors coming from another page of this site.
+      // ?opening=curtain or ?opening=tiles replays one.
+      try {
+        var kinds = ['curtain', 'tiles'];
+        var forced = new URLSearchParams(location.search).get('opening');
+        var first = !sessionStorage.getItem('opening-seen') && document.referrer.indexOf(location.origin + '/') !== 0;
+        sessionStorage.setItem('opening-seen', '1');
+        if (
+          (first || kinds.indexOf(forced) >= 0) &&
+          document.visibilityState === 'visible' &&
+          !matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) {
+          document.documentElement.dataset.opening =
+            kinds.indexOf(forced) >= 0 ? forced : kinds[Math.floor(Math.random() * 2)];
+        }
+      } catch {}
     </script>
     <link rel="preload" href={interWoff2} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={serifWoff2} as="font" type="font/woff2" crossorigin />
@@ -160,6 +178,7 @@ import Analytics from '../components/Analytics.astro';
     <Analytics />
   </head>
   <body>
+    <Opening />
     <a class="skip-link" href="#main">Skip to content</a>
     <Header readingProgress={readingProgress} />
     <main id="main">

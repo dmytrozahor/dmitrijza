@@ -1,0 +1,195 @@
+---
+// Opening animations, one picked at random per visit (the pick happens in the head script of Base.astro,
+// which sets data-opening on <html> before first paint; without it nothing here is displayed).
+//   curtain: hoof prints cross a violet curtain, the alpaca rises, blinks twice, ducks, the curtain opens.
+//   tiles:   the alpaca takes two steps, then the screen turns away as four vertical tiles.
+// Pure CSS motion; the script below only handles skipping and clean-up.
+// Replay one with ?opening=curtain or ?opening=tiles.
+import { ALPACA_PATH, EYE } from '../lib/alpaca.mjs';
+
+// One print of the alpaca steps mark (Steps.astro), toes pointing right.
+const PRINT =
+  'M1.07 3.26C0.6 5.92 4.09 6.84 7.19 6.57C9.46 6.36 11.15 5.95 11.31 5.06C11.47 4.18 10.01 3.21 7.95 2.24C5.14 0.93 1.54 0.6 1.07 3.26Z' +
+  'M1.07 10.76C1.54 13.42 5.14 13.09 7.95 11.79C10.01 10.81 11.47 9.85 11.31 8.96C11.15 8.07 9.46 7.66 7.19 7.45C4.09 7.19 0.6 8.11 1.07 10.76Z';
+// The mark's neck ends at y=90; this carries it past the bottom edge on tall screens.
+const NECK = 'M23.6 89H39L39.6 220H23Z';
+const prints = [0, 1, 2, 3, 4, 5, 6];
+const tiles = [0, 1, 2, 3];
+---
+
+<div class="opening opening-curtain" aria-hidden="true">
+  <div class="drape drape-l"></div>
+  <div class="drape drape-r"></div>
+  {prints.map((i) => <svg class="walk" style={`--i:${i}`} viewBox="0 0 12.4 14"><path d={PRINT} /></svg>)}
+  <svg class="alpaca" viewBox="0 0 64 90">
+    <path d={ALPACA_PATH} /><path d={NECK} />
+    <circle class="eye" cx={EYE.cx} cy={EYE.cy} r={EYE.r} />
+  </svg>
+</div>
+
+<div class="opening opening-tiles" aria-hidden="true">
+  {
+    tiles.map((i) => (
+      <div class="tile" style={`--i:${i}`}>
+        <svg class="print print-1" viewBox="0 0 12.4 14"><path d={PRINT} /></svg>
+        <svg class="print print-2" viewBox="0 0 12.4 14"><path d={PRINT} /></svg>
+        <svg class="alpaca" viewBox="0 0 64 90">
+          <path d={ALPACA_PATH} /><path d={NECK} />
+          <circle class="eye" cx={EYE.cx} cy={EYE.cy} r={EYE.r} />
+        </svg>
+      </div>
+    ))
+  }
+</div>
+
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    var kind = root.dataset.opening;
+    if (!kind) return;
+    var el = document.querySelector('.opening-' + kind);
+    var events = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
+    var finished = false;
+    function finish() {
+      if (finished) return;
+      finished = true;
+      events.forEach(function (e) { removeEventListener(e, skip, true); });
+      delete root.dataset.opening;
+    }
+    // Fade out quickly. The layer stays on top meanwhile, so a skipping tap can't hit a link under it.
+    function skip() {
+      el.classList.add('is-skipped');
+      setTimeout(finish, 220);
+    }
+    events.forEach(function (e) { addEventListener(e, skip, { capture: true, passive: true }); });
+    el.addEventListener('animationend', function (e) {
+      if (e.animationName === 'opening-end') finish();
+    });
+  })();
+</script>
+
+<style>
+  .opening {
+    --violet: #4c2fb3; /* brand violet in both themes */
+    --u: min(1.2vh, 1.75vw); /* one unit of the alpaca's 64-unit grid */
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    overflow: hidden;
+    /* Hides the layer at the end even if the script never runs. */
+    animation: opening-end 1ms var(--end) forwards;
+  }
+  .opening-curtain { --end: 2.4s; }
+  .opening-tiles { --end: 2.3s; --u: min(1.2vh, 1.6vw); }
+  :global(html[data-opening='curtain']) .opening-curtain,
+  :global(html[data-opening='tiles']) .opening-tiles { display: block; }
+  .opening.is-skipped { opacity: 0; transition: opacity 0.2s ease-out; }
+  @media (prefers-reduced-motion: reduce), print {
+    .opening.opening { display: none !important; }
+  }
+  @keyframes opening-end { to { visibility: hidden; } }
+
+  svg { position: absolute; display: block; overflow: visible; fill: #fff; }
+  .eye { fill: var(--violet); }
+  .alpaca { width: calc(64 * var(--u)); height: calc(90 * var(--u)); }
+
+  /* Curtain */
+  .drape {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(50% + 1px);
+    background:
+      repeating-linear-gradient(90deg, transparent 0 3%, rgb(20 8 70 / 0.2) 8%, transparent 13%, rgb(255 255 255 / 0.05) 16.66%),
+      var(--violet);
+    transform-origin: left;
+    animation: drape-l 0.65s 1.72s cubic-bezier(0.6, 0, 0.3, 1) forwards;
+  }
+  .drape-r { inset: 0 0 0 auto; transform-origin: right; animation-name: drape-r; }
+  /* Gathers the folds while it slides away. */
+  @keyframes drape-l { to { transform: translateX(-60%) scaleX(0.4); } }
+  @keyframes drape-r { to { transform: translateX(60%) scaleX(0.4); } }
+  .walk {
+    width: clamp(34px, 6vw, 76px);
+    left: calc(4% + var(--i) * 13.6%);
+    top: 52%;
+    opacity: 0;
+    animation: walk 0.62s calc(var(--i) * 0.09s) ease-out;
+  }
+  .walk:nth-of-type(even) { top: calc(52% + clamp(34px, 6vw, 76px)); }
+  @keyframes walk {
+    0% { opacity: 0; transform: scale(1.35); }
+    22%, 65% { opacity: 1; transform: none; }
+    100% { opacity: 0; }
+  }
+  .opening-curtain .alpaca {
+    left: calc(50% - 34 * var(--u));
+    top: calc(46% - 20 * var(--u));
+    transform: translateY(100vh);
+    animation:
+      rise 0.42s 0.68s cubic-bezier(0.2, 0.9, 0.3, 1.12) forwards,
+      duck 0.26s 1.52s cubic-bezier(0.6, 0, 0.9, 0.5) forwards;
+  }
+  @keyframes rise { to { transform: none; } }
+  @keyframes duck { from { transform: none; } to { transform: translateY(100vh); } }
+  .opening-curtain .eye {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: blink 0.17s 1.12s ease-in-out 2;
+  }
+  @keyframes blink { 40%, 60% { transform: scaleY(0.12); } }
+
+  /* Four tiles: each holds the whole scene and shows its own quarter (1px overlap hides the seams). */
+  .tile {
+    position: absolute;
+    inset: 0;
+    background: var(--violet);
+    clip-path: inset(0 calc(75% - var(--i) * 25% - 1px) 0 calc(var(--i) * 25%));
+    transform-origin: calc(12.5% + var(--i) * 25%) 50%;
+    animation: turn 0.6s calc(1.32s + var(--i) * 0.11s) cubic-bezier(0.5, 0, 0.75, 0.6) forwards;
+  }
+  .tile::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #140846;
+    opacity: 0;
+    animation: shade 0.6s calc(1.32s + var(--i) * 0.11s) ease-in forwards;
+  }
+  @keyframes turn {
+    from { transform: perspective(1200px) rotateY(0deg); }
+    99% { visibility: visible; }
+    to { transform: perspective(1200px) rotateY(90deg); visibility: hidden; }
+  }
+  @keyframes shade { to { opacity: 0.55; } }
+  .opening-tiles .alpaca {
+    --step: calc(14 * var(--u));
+    left: calc(50% - 50 * var(--u));
+    top: calc(46% - 20 * var(--u));
+    animation:
+      step-1 0.42s 0.2s ease-in-out forwards,
+      step-2 0.42s 0.72s ease-in-out forwards;
+  }
+  /* A step: lift and lean forward, then settle. */
+  @keyframes step-1 {
+    50% { transform: translate(calc(0.55 * var(--step)), calc(-3 * var(--u))) rotate(3deg); }
+    to { transform: translateX(var(--step)); }
+  }
+  @keyframes step-2 {
+    from { transform: translateX(var(--step)); }
+    50% { transform: translate(calc(1.55 * var(--step)), calc(-3 * var(--u))) rotate(3deg); }
+    to { transform: translateX(calc(2 * var(--step))); }
+  }
+  .print {
+    width: calc(9 * var(--u));
+    left: calc(50% - 23.5 * var(--u));
+    top: 74%;
+    opacity: 0;
+    animation: stamp 0.2s 0.5s ease-out forwards;
+  }
+  .print-2 { left: calc(50% - 9.5 * var(--u)); top: calc(74% + 9 * var(--u)); animation-delay: 1.02s; }
+  @keyframes stamp {
+    from { opacity: 0; transform: scale(1.35); }
+    to { opacity: 1; transform: none; }
+  }
+</style>
