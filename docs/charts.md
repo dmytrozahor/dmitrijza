@@ -97,6 +97,6 @@ export default defineDiagram({
   redrawn: it has sliders or `live`, or the screen is a phone's.
 - A diagram is drawn twice at build time, wide and narrow, and CSS shows the one that fits; it never needs Plot.
   `src/scripts/diagram.ts` lights up the boxes.
-- On a phone, enlarging shows the wide drawing larger than the screen, to pan.
+- On an upright phone, enlarging shows the phone drawing across the whole screen; on its side, the wide one.
 - `/charts/<name>.<lang>.png` is the same chart as a picture. Telegram's reader drops SVG and uses this one; that needs
   the "Charts" rule in `docs/telegram-instant-view.txt`.

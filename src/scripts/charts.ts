@@ -177,8 +177,8 @@ async function makeLive(fig: HTMLElement, hideTip: () => void) {
 
   new ResizeObserver(() => {
     const w = Math.floor(plot.clientWidth);
-    // Enlarged charts scale up as they are, except on a phone, where they get the wide drawing.
-    if (!w || w === width || (fig.classList.contains('zoomed') && innerWidth > 600)) return;
+    // Enlarged charts scale up as they are; everything else is redrawn at its new width.
+    if (!w || w === width || fig.classList.contains('zoomed')) return;
     width = w;
     redraw();
   }).observe(plot);

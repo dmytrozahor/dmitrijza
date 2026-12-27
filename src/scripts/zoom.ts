@@ -96,11 +96,11 @@ export function initZoom(root: ParentNode = document) {
       const spot = document.createComment('chart');
       chart.before(spot);
       chart.classList.add('zoomed');
-      // On a phone the enlarged chart is the wide drawing, to pan; elsewhere it grows to fill the screen.
-      chart.style.width = innerWidth <= 600 ? '748px' : `min(94vw, ${(88 * ratio).toFixed(1)}vh)`;
+      // It grows to fill the screen; phones have their own widths in global.css.
+      chart.style.setProperty('--zoom-width', `min(94vw, ${(88 * ratio).toFixed(1)}vh)`);
       open(chart, () => {
         chart.classList.remove('zoomed', 'hot');
-        chart.style.width = '';
+        chart.style.removeProperty('--zoom-width');
         spot.replaceWith(chart);
         btn.focus();
       });

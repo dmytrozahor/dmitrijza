@@ -1625,6 +1625,7 @@ a:hover .arrow {
   cursor: zoom-out;
 }
 .zoom-stage .chart-fig {
+  width: var(--zoom-width);
   margin: 0;
   font-family: var(--font-sans);
   line-height: 1.45;
@@ -1635,10 +1636,24 @@ a:hover .arrow {
   border-radius: var(--radius);
   background: var(--bg);
 }
-/* On a phone the enlarged chart is the wide drawing, larger than the screen: pan to read it. */
-@media (max-width: 600px) {
+/* Upright phone: the phone drawing, as wide as the screen (pinch to zoom further). */
+@media (max-width: 639px) and (orientation: portrait) {
+  .zoom-stage {
+    padding: 60px 0 16px;
+  }
   .zoom-stage .chart-fig {
-    zoom: 1.25;
+    width: 100vw;
+    max-height: none;
+    padding: 16px 8px;
+  }
+  .zoom-stage .dg .chart-plot svg.dg-narrow {
+    max-width: none;
+  }
+}
+/* Phone on its side: the wide drawing across the screen, to scroll down. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .zoom-stage .chart-fig {
+    width: 94vw;
     max-height: none;
   }
 }
