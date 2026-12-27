@@ -290,7 +290,17 @@ const isActive = (href: string) => current.startsWith(url(href));
       margin-left: 2px;
     }
   }
-  @media (max-width: 359px) {
+  /* Small phones: tighter links and mark, so the theme button is not cut off. */
+  @media (max-width: 389px) {
+    nav a {
+      padding: 6px;
+    }
+    .logo :global(.logo-mark) {
+      width: 32px;
+      height: 32px;
+    }
+  }
+  @media (max-width: 369px) {
     nav a {
       padding: 6px 5px;
       font-size: 0.82rem;
