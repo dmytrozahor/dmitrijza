@@ -1347,6 +1347,13 @@ a:hover .arrow {
   max-width: none;
   height: auto;
 }
+/* Labels, lines and grid never get between the pointer and a value. */
+.chart-plot svg * {
+  pointer-events: none;
+}
+.chart-plot svg [data-tip] {
+  pointer-events: visiblePainted;
+}
 .chart-plot [data-tip] {
   cursor: pointer;
   transition: opacity 0.15s;
