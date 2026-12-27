@@ -9,17 +9,20 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import css from '../styles/global.css?raw';
-import { draw, initialValues, showValue, toSlider, STATIC_WIDTH } from './draw';
-import { c, type ChartDef, type FrameText } from './define';
+import { draw, initialValues, showValue, toSlider, STATIC_WIDTH, type Drawn } from './draw';
+import { c, isChoice, tr, type ChartDef, type FrameText, type Text } from './define';
+import { diagramInfo, drawDiagram, isDiagram, type DiagramDef } from './diagram';
 import { loadChart } from './registry';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const newDocument = () => parseHTML('<!doctype html><html><body></body></html>').document as unknown as Document;
 
-const frameText = (def: ChartDef, lang: string): FrameText => ({ ...def, ...def.i18n?.[lang] });
+const frameText = (def: ChartDef | DiagramDef, lang: string): FrameText => ({ ...def, ...def.i18n?.[lang] });
 
 const drawStatic = (def: ChartDef, lang: string, width: number) =>
   draw(Plot, def, { width, v: initialValues(def), lang, document: newDocument() });
+
+const reset: Text = { en: 'Reset', uk: 'Скинути', de: 'Zurücksetzen' };
 
 export interface Slot {
   name: string;
@@ -31,7 +34,14 @@ export interface Slot {
 
 export async function chartHtml({ name, alt, lang, caption, png }: Slot): Promise<string> {
   const def = await loadChart(name);
-  const f = frameText(def, lang);
+  if (isDiagram(def)) {
+    const both = [false, true].map((narrow) => drawDiagram(def, lang, narrow, name).svg).join('');
+    return figure({ name, alt, lang, caption, png }, frameText(def, lang), {
+      kind: 'diagram',
+      plot: both,
+      below: diagramInfo(def, lang, name),
+    });
+  }
   const panels = drawStatic(def, lang, STATIC_WIDTH)
     .map((p, i) => {
       const svg = p.svg.outerHTML
@@ -43,22 +53,46 @@ export async function chartHtml({ name, alt, lang, caption, png }: Slot): Promis
     .join('');
   const controls = Object.entries(def.controls ?? {})
     .map(([key, ctl]) => {
+      if (isChoice(ctl)) {
+        const options = ctl.options.map(
+          (o, i) => `<label><input type="radio" name="${esc(`${name}-${key}`)}" data-key="${esc(key)}" value="${i}"${i === ctl.value ? ' checked' : ''}><span>${esc(tr(o, lang))}</span></label>`,
+        );
+        return `<fieldset class="chart-choice"><legend>${esc(tr(ctl.label, lang))}</legend>${options.join('')}</fieldset>`;
+      }
       const attrs = `min="${toSlider(ctl, ctl.min)}" max="${toSlider(ctl, ctl.max)}" step="${ctl.step ?? 'any'}" value="${toSlider(ctl, ctl.value)}"`;
-      return `<label><span>${esc(ctl.label)}</span><output>${esc(showValue(ctl, ctl.value))}</output><input type="range" data-key="${esc(key)}" ${attrs}></label>`;
+      return `<label><span>${esc(tr(ctl.label, lang))}</span><output>${esc(showValue(ctl, ctl.value))}</output><input type="range" data-key="${esc(key)}" ${attrs}></label>`;
     })
     .join('');
-  const readout = def.readout?.(initialValues(def)).map((l) => `<span${l.color ? ` style="color:${l.color}"` : ''}>${esc(l.text)}</span>`);
+  const readout = def.readout?.(initialValues(def), lang).map((l) => `<span${l.color ? ` style="color:${l.color}"` : ''}>${esc(l.text)}</span>`);
 
+  return figure({ name, alt, lang, caption, png }, frameText(def, lang), {
+    kind: def.controls || def.live ? 'live' : undefined,
+    above: controls && `<div class="chart-controls" hidden>${controls}<button type="button" class="chart-reset">${tr(reset, lang)}</button></div>`,
+    plot: panels,
+    below: readout && `<p class="chart-readout" aria-live="polite">${readout.join('')}</p>`,
+  });
+}
+
+interface Parts {
+  /** live: redrawn in the browser; diagram: boxes to pick. */
+  kind?: 'live' | 'diagram';
+  above?: string;
+  plot: string;
+  below?: string;
+}
+
+/** The frame around every chart and diagram. */
+function figure({ name, alt, lang, caption, png }: Slot, f: FrameText, { kind, above, plot, below }: Parts) {
   return [
-    `<figure class="chart-fig" data-chart="${esc(name)}" data-chart-lang="${esc(lang)}"${def.controls || def.live ? ' data-live' : ''}>`,
+    `<figure class="chart-fig${kind === 'diagram' ? ' dg' : ''}" data-chart="${esc(name)}" data-chart-lang="${esc(lang)}"${kind ? ` data-${kind}` : ''}>`,
     `<div class="chart-head">`,
     f.eyebrow ? `<p class="chart-eyebrow">${esc(f.eyebrow)}</p>` : '',
     `<p class="chart-title">${esc(f.title)}</p>`,
     f.subtitle ? `<p class="chart-subtitle">${esc(f.subtitle)}</p>` : '',
     `</div>`,
-    controls && `<div class="chart-controls" hidden>${controls}<button type="button" class="chart-reset">Reset</button></div>`,
-    `<div class="chart-plot" role="group" aria-label="${esc(alt)}" data-pagefind-ignore>${panels}</div>`,
-    readout ? `<p class="chart-readout" aria-live="polite">${readout.join('')}</p>` : '',
+    above,
+    `<div class="chart-plot" role="group" aria-label="${esc(alt)}" data-pagefind-ignore>${plot}</div>`,
+    below,
     `<div class="chart-foot"><span>${esc(f.source ?? '')}</span><span class="chart-mark">DMYTROZAH.DEV</span></div>`,
     // Never shown on the page: readers that drop SVG (Telegram Instant View) use this picture.
     `<img class="chart-png" src="${esc(png)}" alt="${esc(alt)}" loading="lazy" hidden>`,
@@ -138,6 +172,11 @@ function wrap(text: string, max: number) {
   return lines;
 }
 
+function diagramPanel(def: DiagramDef, lang: string, name: string): Drawn {
+  const { svg, width } = drawDiagram(def, lang, false, name);
+  return { svg: parseHTML(svg).document.querySelector('svg') as unknown as SVGSVGElement, width };
+}
+
 export async function chartPng(name: string, lang: string): Promise<Buffer> {
   const def = await loadChart(name);
   const f = frameText(def, lang);
@@ -158,7 +197,7 @@ export async function chartPng(name: string, lang: string): Promise<Buffer> {
   y += 2;
   if (f.subtitle) text(f.subtitle, 98, 14, 20, 'fill="var(--ch-muted)"');
   y += 14;
-  const panels = drawStatic(def, lang, STATIC_WIDTH);
+  const panels: Drawn[] = isDiagram(def) ? [diagramPanel(def, lang, name)] : drawStatic(def, lang, STATIC_WIDTH);
   const titled = panels.some((p) => p.title);
   let x = pad;
   let tallest = 0;
@@ -176,7 +215,8 @@ export async function chartPng(name: string, lang: string): Promise<Buffer> {
     x += p.width + 28;
   }
   y += tallest + (titled ? 22 : 0) + 6;
-  for (const l of def.readout?.(initialValues(def)) ?? []) text(l.text, 100, 13, 20, `fill="${l.color ?? 'var(--ch-text)'}"`);
+  const readout = isDiagram(def) ? undefined : def.readout?.(initialValues(def), lang);
+  for (const l of readout ?? []) text(l.text, 100, 13, 20, `fill="${l.color ?? 'var(--ch-text)'}"`);
   y += 12;
   out.push(`<line x1="${pad}" x2="${W - pad}" y1="${y}" y2="${y}" stroke="var(--ch-grid)"/>`);
   out.push(`<text x="${W - pad}" y="${y + 20}" font-size="11" text-anchor="end" letter-spacing="0.5" fill="var(--ch-faint)">DMYTROZAH.DEV</text>`);

@@ -1,6 +1,6 @@
 # Charts
 
-Every chart, plot and map on the site goes through one system. The drawing is done by
+Every chart, plot, map and diagram on the site goes through one system. The drawing is done by
 [Observable Plot](https://observablehq.com/plot/); `src/charts/` adds the house look, light and dark mode,
 tooltips, sliders and the static versions. Don't add another chart library, a hand-written SVG script or a
 matplotlib picture for something Plot can draw.
@@ -48,11 +48,38 @@ export default defineChart({
 | Crosshair on long series | Plot's own `Plot.pointer` and `Plot.tip`, plus `live: true` |
 | Sliders | `controls`; the values arrive in `v` |
 | Click on the chart sets a slider | `pick: '<control name>'` |
-| Text that follows the sliders | `readout` |
+| Buttons to choose one of | A control with `options`; `v` holds the position in the list |
+| Text that follows the controls | `readout` |
 | Tick labels on a log axis | Labels other than 1 to 5 × a power of ten come out blank; set them with `Plot.axisX(values, { text })` |
 | Phone layout | `narrow` is true below 560 px: shorter labels, smaller left margin |
-| Translation | `i18n: { uk: { title, subtitle, source } }`; `lang` for labels inside the plot |
+| Translation | `i18n: { uk: { title, subtitle, source } }`; `lang` for labels inside the plot; `{ en, uk, de }` for controls |
 | Enlarge on click, dark mode, PNG for Telegram Instant View | Nothing to do |
+
+## Diagrams
+
+Boxes and arrows (architectures, flows, table schemas) use `defineDiagram` from `src/charts/diagram.ts`, in the same
+folder and with the same Markdown line. Picking a box lights up everything that feeds it and everything it feeds, and
+shows its `info` text. Start from `content/charts/bi-reporting.ts` (small) or `bi-delivery-lake.ts` (groups and stacks).
+
+```ts
+export default defineDiagram({
+  title: 'Two tracks from the same curated data',
+  nodes: {
+    zone: { title: 'Consumption zone', sub: 'shared definitions', info: 'Both tracks start here.' },
+    report: { kind: 'result', title: 'Reports', info: 'What managers read.' },
+  },
+  edges: [['zone', 'report']],
+  wide: { rows: ['zone report'] }, // left to right in the article column
+  narrow: { rows: ['zone', 'report'] }, // top to bottom on a phone
+});
+```
+
+- `rows` works like CSS `grid-template-areas`: repeat a name to span, `.` is empty. `cells` puts several boxes in one
+  cell. Both layouts are required, and every box must be in both.
+- Text is 13 px or larger at real size, so a diagram that does not fit needs fewer columns or words, not smaller text.
+  On a phone use at most two columns of boxes with text.
+- Any text can be `{ en, uk, de }`. Mark where a long word may break with a soft hyphen, `\u00AD`; `\n` starts a new line.
+- Text widths are estimated at build time. Check each language at 360 px and on desktop.
 
 ## House style
 
@@ -68,5 +95,8 @@ export default defineChart({
   the chart, drawn at build time. The chart is in the HTML, so it shows without JavaScript.
 - `src/scripts/charts.ts` adds tooltips. It downloads Plot (about 130 KB compressed) only when a chart must be
   redrawn: it has sliders or `live`, or the screen is a phone's.
+- A diagram is drawn twice at build time, wide and narrow, and CSS shows the one that fits; it never needs Plot.
+  `src/scripts/diagram.ts` lights up the boxes.
+- On a phone, enlarging shows the wide drawing larger than the screen, to pan.
 - `/charts/<name>.<lang>.png` is the same chart as a picture. Telegram's reader drops SVG and uses this one; that needs
   the "Charts" rule in `docs/telegram-instant-view.txt`.

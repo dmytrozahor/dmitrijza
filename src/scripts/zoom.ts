@@ -58,6 +58,12 @@ export function initZoom(root: ParentNode = document) {
       big.src = img.currentSrc || img.src;
       big.alt = img.alt;
       big.className = 'zoom-img';
+      // On a phone a wide picture already fills the screen: show it larger and let the reader pan.
+      const wide = Math.min(img.naturalWidth / 1.5, (innerHeight * 0.8 * img.naturalWidth) / img.naturalHeight);
+      if (innerWidth <= 600 && wide > innerWidth) {
+        big.style.width = `${Math.round(wide)}px`;
+        big.style.maxWidth = 'none';
+      }
       open(big);
     };
     img.addEventListener('click', show);
@@ -90,7 +96,8 @@ export function initZoom(root: ParentNode = document) {
       const spot = document.createComment('chart');
       chart.before(spot);
       chart.classList.add('zoomed');
-      chart.style.width = `min(94vw, ${(88 * ratio).toFixed(1)}vh)`;
+      // On a phone the enlarged chart is the wide drawing, to pan; elsewhere it grows to fill the screen.
+      chart.style.width = innerWidth <= 600 ? '748px' : `min(94vw, ${(88 * ratio).toFixed(1)}vh)`;
       open(chart, () => {
         chart.classList.remove('zoomed', 'hot');
         chart.style.width = '';

@@ -1225,6 +1225,10 @@ a:hover .arrow {
   --ch-ua: #0e7490;
   --ch-ru_soft: #e9c9a6;
   --ch-ua_soft: #a9d3de;
+  --ch-dg-box: #f1edfc;
+  --ch-dg-frame: #f8f6fe;
+  --ch-dg-line: #8f7fd6;
+  --ch-dg-warn: #fdf3e7;
 }
 :root[data-theme='dark'] {
   --ch-bg: #141416;
@@ -1239,6 +1243,10 @@ a:hover .arrow {
   --ch-ua: #3fb3cf;
   --ch-ru_soft: #6b4a2a;
   --ch-ua_soft: #2a5561;
+  --ch-dg-box: #241f38;
+  --ch-dg-frame: #19171f;
+  --ch-dg-line: #7466b8;
+  --ch-dg-warn: #2c2116;
 }
 .prose .chart-fig {
   position: relative;
@@ -1312,6 +1320,47 @@ a:hover .arrow {
   min-height: 24px;
   margin: 0;
   accent-color: var(--ch-accent);
+}
+/* Buttons to choose one of (radio buttons underneath). */
+.chart-choice {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.chart-choice legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-size: 13px;
+}
+.chart-choice input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  min-height: 0;
+}
+.chart-choice span {
+  padding: 6px 12px;
+  border: 1px solid var(--ch-axis);
+  border-radius: 6px;
+  color: var(--ch-text);
+  cursor: pointer;
+}
+.chart-choice span:hover {
+  border-color: var(--ch-accent);
+}
+.chart-choice :checked + span {
+  border-color: var(--ch-accent);
+  background: var(--ch-accent);
+  color: var(--ch-bg);
+}
+.chart-choice :focus-visible + span {
+  outline: 2px solid var(--ch-accent);
+  outline-offset: 2px;
 }
 .chart-reset {
   justify-self: start;
@@ -1397,14 +1446,108 @@ a:hover .arrow {
   .chart-panel {
     flex: none !important; /* the inline flex-basis is a width, for panels in a row */
   }
-  .chart-mark {
-    display: none;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .chart-plot [data-tip] {
     transition: none;
   }
+}
+/* Diagrams (src/charts/diagram.ts): two drawings, the one that fits the space is shown. */
+.dg .chart-plot {
+  display: block;
+  container-type: inline-size;
+}
+.dg .chart-plot svg.dg-narrow {
+  display: none;
+  max-width: 460px;
+  margin: 0 auto;
+}
+@container (max-width: 640px) {
+  .dg .chart-plot svg.dg-narrow {
+    display: block;
+  }
+  .dg .chart-plot svg.dg-wide {
+    display: none;
+  }
+}
+.dg .chart-plot [data-node] {
+  outline: none;
+  cursor: pointer;
+}
+.dg .chart-plot [data-node],
+.dg .chart-plot [data-node] * {
+  pointer-events: auto;
+}
+/* A frame is picked by its title; the space inside it still enlarges the diagram. */
+.dg .chart-plot .dg-group,
+.dg .chart-plot .dg-group rect {
+  pointer-events: none;
+}
+.dg-node,
+.dg-edge {
+  transition: opacity 0.15s;
+}
+.picked .dg-node:not(.lit) {
+  opacity: 0.3;
+}
+.picked .dg-edge:not(.lit) {
+  opacity: 0.2;
+}
+.dg [data-node]:hover > rect,
+.dg .sel > rect {
+  stroke: var(--ch-accent);
+  stroke-width: 2;
+}
+.dg-node.sel > rect {
+  stroke: var(--ch-text);
+}
+.picked .dg-edge.lit .dg-line {
+  stroke: var(--ch-accent);
+  stroke-width: 1.75;
+  stroke-dasharray: 5 4;
+  animation: dg-flow 0.6s linear infinite;
+}
+.picked .dg-edge.lit .dg-head {
+  fill: var(--ch-accent);
+}
+@keyframes dg-flow {
+  to {
+    stroke-dashoffset: -9;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .picked .dg-edge.lit .dg-line {
+    animation: none;
+  }
+  .dg-node,
+  .dg-edge {
+    transition: none;
+  }
+}
+/* All texts lie on top of each other, so the space for the longest is there from the start. */
+.dg-info {
+  display: grid;
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--ch-text);
+}
+/* While a box is picked, its text stays on screen even when the diagram is taller than the phone. */
+.picked .dg-info {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--ch-bg);
+  box-shadow: 0 -1px 0 var(--ch-grid), 0 -12px 0 var(--ch-bg);
+}
+.dg-info > p {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+.dg-info > .show {
+  visibility: visible;
+}
+.dg-info > [data-info=''] {
+  color: var(--ch-faint);
 }
 .chart-tip {
   position: fixed;
@@ -1465,11 +1608,12 @@ a:hover .arrow {
 }
 .zoom-stage {
   display: grid;
-  place-items: center;
+  place-items: safe center;
   width: 100%;
   height: 100%;
   padding: 3vh 3vw;
   box-sizing: border-box;
+  overflow: auto;
 }
 .zoom-img {
   max-width: 100%;
@@ -1490,6 +1634,13 @@ a:hover .arrow {
   overflow: auto;
   border-radius: var(--radius);
   background: var(--bg);
+}
+/* On a phone the enlarged chart is the wide drawing, larger than the screen: pan to read it. */
+@media (max-width: 600px) {
+  .zoom-stage .chart-fig {
+    zoom: 1.25;
+    max-height: none;
+  }
 }
 .zoom-close {
   position: fixed;

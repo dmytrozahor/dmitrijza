@@ -12,7 +12,7 @@ A manager asks a simple question: *are we shipping faster than last quarter, and
 
 Business intelligence and analytics (BI&A) is the practice of moving that data somewhere it can answer such questions. The four names you hear most, **data warehouse**, **data mart**, **OLAP cube** and **data lake**, are usually presented as competing products. My thesis is that they are better read as layers, each solving a different problem: a lake keeps everything in raw form, a warehouse makes it consistent and trustworthy, a mart cuts out the slice one audience needs, and OLAP makes slicing that data fast. The newer **lakehouse** tries to merge the first two into one platform, and all of them exist to feed reporting. Which ones you need depends on who asks, how often the questions change, and how much you can spend on keeping data clean. This article explains each layer, how a lake is split into zones, the two tracks of reporting, their costs, what research says about whether any of it pays off, and a data-lake-style system I designed and developed about two years ago to show managers delivery performance through DORA metrics.
 
-![Diagram: operational systems feed a data lake, which feeds a data warehouse; lake and warehouse together are framed as a lakehouse. The warehouse feeds finance, sales and delivery marts, which feed OLAP cubes, which feed standard and self-service reports.](./images/bi-overview-layers.png)
+![Diagram: operational systems feed a data lake, which feeds a data warehouse; lake and warehouse together are framed as a lakehouse. The warehouse feeds finance, sales and delivery marts, which feed OLAP cubes, which feed standard and self-service reports.](chart:bi-overview)
 
 *How the system types relate. Real setups often skip layers, for example marts fed straight from the lake.*
 
@@ -33,7 +33,7 @@ Bill Inmon, who popularized the term, defined a data warehouse as a "subject-ori
 
 Data enters through ETL (extract, transform, load): it is cleaned and conformed *before* it is stored. This is called **schema-on-write**. The usual way to shape it is Ralph Kimball's dimensional model [3]: a central *fact table* of measurable events (a sale, a deployment) surrounded by *dimension tables* that describe them (date, team, service). Drawn out, it looks like a star, hence "star schema".
 
-![Star schema: a fact_deployment table in the center with keys and measures, linked to four dimension tables: dim_date, dim_team, dim_service and dim_environment.](./images/bi-star-schema.png)
+![Star schema: a fact_deployment table in the center with keys and measures, linked to four dimension tables: dim_date, dim_team, dim_service and dim_environment.](chart:bi-star-schema)
 
 *A star schema for deployments: one fact table of events, dimension tables around it. Illustrative.*
 
@@ -47,7 +47,7 @@ The best evidence on what makes warehouses succeed is not technical. Wixom and W
 
 A data mart is a smaller store built for one department or one question set: finance, sales, or engineering management. Kimball's approach builds the warehouse *out of* marts that share conformed dimensions, so "team" in the engineering mart joins cleanly to "team" in the finance mart [3]. Inmon's approach builds the central warehouse first and derives marts from it [2]. Either way, a mart is a view shaped for a specific reader.
 
-![Three panels. Top-down: sources feed one enterprise warehouse, which feeds three dependent marts. Bus architecture: each source feeds a mart, and the marts share conformed dimensions. Independent marts: each source feeds its own mart, with a warning that two definitions of team give two different numbers.](./images/bi-data-marts.png)
+![Three panels. Top-down: sources feed one enterprise warehouse, which feeds three dependent marts. Bus architecture: each source feeds a mart, and the marts share conformed dimensions. Independent marts: each source feeds its own mart, with a warning that two definitions of team give two different numbers.](chart:bi-data-marts)
 
 *Three ways to build data marts. Illustrative.*
 
@@ -61,7 +61,7 @@ OLAP (online analytical processing) is not a store but a way of querying. The te
 
 Gray and colleagues formalized this in SQL as the `CUBE` and `ROLLUP` operators, which compute a group-by together with all its subtotals in one query [7]. Classic OLAP servers precomputed these aggregates (MOLAP); others computed them on demand from relational tables (ROLAP) [1].
 
-![A three-dimensional cube of deployments by team, month and service, with the front face showing numbers for the api service, next to four boxes describing roll-up, drill-down, slice and dice.](./images/bi-olap-cube.png)
+![A three-dimensional cube of deployments by team, month and service, with the front face showing numbers for the api service, next to four boxes describing roll-up, drill-down, slice and dice.](chart:bi-olap-cube)
 
 *An OLAP cube and its four standard operations. The numbers are made up.*
 
@@ -116,7 +116,7 @@ The `ALL` row is the roll-up. Note that the total median (23 h) is not an averag
 
 James Dixon coined "data lake" in 2010 [4]. The idea inverts the warehouse: store raw data in its original format, cheaply, and impose structure only when someone reads it (**schema-on-read**). Hai and colleagues' survey describes it as a contrast to schema-on-write systems, but also notes that the field still lacks an agreed definition of what a lake must provide [8].
 
-![Two flows. Schema-on-write: sources, model and clean, store with a fixed schema, fast consistent queries. Schema-on-read: sources, store raw, interpret at query time, flexible queries that need skill.](./images/bi-schema-write-read.png)
+![Two flows. Schema-on-write: sources, model and clean, store with a fixed schema, fast consistent queries. Schema-on-read: sources, store raw, interpret at query time, flexible queries that need skill.](chart:bi-schema-write-read)
 
 *Schema-on-write versus schema-on-read: the same work, paid at a different time.*
 
@@ -140,7 +140,7 @@ Zones are how a lake integrates with the other systems in this article rather th
 
 Many organizations ended up running both a lake and a warehouse: raw data in the lake, then a copy loaded into a warehouse for BI. Two copies mean extra ETL, extra cost and a warehouse that always lags the lake. The **lakehouse** tries to remove the second copy. Armbrust and colleagues argue that open file formats such as Parquet, plus a transactional metadata layer on top of them, can give the lake itself what made warehouses attractive: transactions, schema enforcement, indexing and fast SQL [9]. Their abstract names the problems it targets in warehouses: stale data, reliability, total cost of ownership, data lock-in and limited support for machine learning [9]. Open table formats such as Delta Lake, Apache Iceberg and Apache Hudi implement that metadata layer [9].
 
-![Left: two-tier setup where sources feed a lake, the lake feeds data science and an ETL copy into a warehouse, which feeds BI; a warning notes two copies of the data. Right: lakehouse where sources feed open files with a metadata layer, serving both BI and data science from one copy.](./images/bi-lakehouse.png)
+![Left: two-tier setup where sources feed a lake, the lake feeds data science and an ETL copy into a warehouse, which feeds BI; a warning notes two copies of the data. Right: lakehouse where sources feed open files with a metadata layer, serving both BI and data science from one copy.](chart:bi-lakehouse)
 
 *A two-tier lake plus warehouse versus a lakehouse. Illustrative.*
 
@@ -155,7 +155,7 @@ Every system so far exists to feed reporting, what German companies call *Berich
 - **Standard reports** are fixed and scheduled: the weekly delivery report, the monthly management pack. They are built by specialists on governed definitions from the consumption zone, so everyone sees the same numbers. Their weakness is that every new question becomes a change request.
 - **Self-service ad-hoc reports** let managers and analysts answer their own questions on the spot, by filtering, slicing and combining metrics in a BI tool on top of an OLAP model or semantic layer, without writing SQL or waiting for IT.
 
-![From the consumption zone, two tracks: standard reports (a specialist builds the report, it is scheduled with a fixed layout, managers read it) and self-service ad-hoc reports (a semantic layer or OLAP model, the manager filters and slices, the answer comes on the spot).](./images/bi-reporting.png)
+![From the consumption zone, two tracks: standard reports (a specialist builds the report, it is scheduled with a fixed layout, managers read it) and self-service ad-hoc reports (a semantic layer or OLAP model, the manager filters and slices, the answer comes on the spot).](chart:bi-reporting)
 
 *Two tracks of reporting (Berichtswesen). Self-service only works on curated data.*
 
@@ -194,7 +194,7 @@ The set has changed over time. DORA's own history notes that the four-metric mod
 
 **How it was built.** The data came from a diverse set of tools across the delivery process. The figure below shows the general shape of such a system. It is an illustrative, simplified schema of the data-lake template the system followed, not its exact production architecture.
 
-![Illustrative schema: source tools feed a transient loading zone, then a raw data zone, a curated zone with conformed IDs and facts and dimensions, and a consumption zone holding a DORA mart and OLAP model. A discovery sandbox draws from the raw and curated zones. A metadata catalog with data-quality checks spans all zones. The consumption zone feeds reporting, split into standard reports and self-service ad-hoc reports, used by managers and stakeholders.](./images/bi-delivery-lake-diagram.png)
+![Illustrative schema: source tools feed a transient loading zone, then a raw data zone, a curated zone with conformed IDs and facts and dimensions, and a consumption zone holding a DORA mart and OLAP model. A discovery sandbox draws from the raw and curated zones. A metadata catalog with data-quality checks spans all zones. The consumption zone feeds reporting, split into standard reports and self-service ad-hoc reports, used by managers and stakeholders.](chart:bi-delivery-lake)
 
 *Illustrative, simplified schema of a data-lake-style delivery analytics system. Not the exact production architecture.*
 

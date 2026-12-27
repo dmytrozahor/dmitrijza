@@ -41,10 +41,21 @@ export function sample(f: (x: number) => number, [from, to]: [number, number], {
 export const fmt = (x: number, digits = 1) =>
   x.toLocaleString('en-US', { maximumFractionDigits: digits }).replace('-', '−');
 
+/** Words in one language, or per article language; English stands in for a missing one. */
+export type Text = string | { en: string; uk?: string; de?: string };
+export const tr = (t: Text, lang: string) => (typeof t === 'string' ? t : (t[lang as 'en'] ?? t.en));
+
 export type Values = Record<string, number>;
 
-export interface Control {
-  label: string;
+/** Buttons to choose one of; the value is the position in the list. */
+export interface Choice {
+  label: Text;
+  options: Text[];
+  value: number;
+}
+
+export interface Slider {
+  label: Text;
   min: number;
   max: number;
   value: number;
@@ -55,13 +66,16 @@ export interface Control {
   format?: (x: number) => string;
 }
 
+export type Control = Slider | Choice;
+export const isChoice = (ctl: Control): ctl is Choice => 'options' in ctl;
+
 export interface Ctx {
   Plot: typeof PlotNS;
   /** Width in px this panel is drawn at: the article column, or the phone screen. */
   width: number;
   /** Phone: use shorter labels, a smaller left margin, fewer ticks. */
   narrow: boolean;
-  /** Current slider values. */
+  /** Current values of the controls. */
   v: Values;
   lang: string;
 }
@@ -88,7 +102,7 @@ export interface FrameText {
 }
 
 export interface ChartDef extends FrameText {
-  /** Sliders, by name; plot() and readout() get their values in ctx.v. */
+  /** Sliders and choices, by name; plot() and readout() get their values in ctx.v. */
   controls?: Record<string, Control>;
   /** Name of the control that a click on the chart sets (to the x value clicked). */
   pick?: string;
@@ -98,8 +112,8 @@ export interface ChartDef extends FrameText {
   plot: (ctx: Ctx) => PlotNS.PlotOptions | Panel[];
   /** Share of the width per panel, e.g. [2, 1]. Equal when left out. */
   widths?: number[];
-  /** Lines of text under the chart that follow the sliders. */
-  readout?: (v: Values) => ReadoutLine[];
+  /** Lines of text under the chart that follow the controls. */
+  readout?: (v: Values, lang: string) => ReadoutLine[];
   /** Frame text in other article languages. */
   i18n?: Partial<Record<string, Partial<FrameText>>>;
 }

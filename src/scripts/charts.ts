@@ -1,7 +1,8 @@
 // Charts in the page (src/charts/, content/charts/). The page ships each chart already drawn; this
 // script adds the tooltip, the sliders and a redraw for narrow screens. Observable Plot itself is only
 // downloaded when a chart has to be redrawn: it has sliders or a crosshair, or the screen is a phone's.
-import type { ChartDef, Values } from '../charts/define';
+import type { ChartDef, Slider, Values } from '../charts/define';
+import { initDiagram } from './diagram';
 
 const NEAR = 24; // px: a pointer this close to a small point counts as on it
 
@@ -96,7 +97,7 @@ async function makeLive(fig: HTMLElement, hideTip: () => void) {
     import('../charts/draw'),
     import('../charts/registry'),
   ]);
-  const def: ChartDef = await loadChart(fig.dataset.chart!);
+  const def = (await loadChart(fig.dataset.chart!)) as ChartDef;
   const lang = fig.dataset.chartLang ?? 'en';
   const plot = fig.querySelector<HTMLElement>('.chart-plot')!;
   const box = fig.querySelector<HTMLElement>('.chart-controls');
@@ -125,7 +126,7 @@ async function makeLive(fig: HTMLElement, hideTip: () => void) {
           div.addEventListener('click', (e) => {
             const r = p.svg.getBoundingClientRect();
             const x = p.invertX!(((e.clientX - r.left) / r.width) * p.width);
-            const ctl = def.controls![def.pick!];
+            const ctl = def.controls![def.pick!] as Slider;
             if (x === undefined || !Number.isFinite(x)) return;
             set({ [def.pick!]: Math.min(ctl.max, Math.max(ctl.min, x)) });
           });
@@ -136,7 +137,7 @@ async function makeLive(fig: HTMLElement, hideTip: () => void) {
     label(plot);
     if (readout && def.readout) {
       readout.replaceChildren(
-        ...def.readout(v).map((l) => {
+        ...def.readout(v, lang).map((l) => {
           const s = document.createElement('span');
           s.textContent = l.text;
           if (l.color) s.style.color = l.color;
@@ -152,6 +153,10 @@ async function makeLive(fig: HTMLElement, hideTip: () => void) {
     for (const input of inputs) {
       const ctl = def.controls![input.dataset.key!];
       const x = v[input.dataset.key!];
+      if ('options' in ctl) {
+        input.checked = Number(input.value) === x;
+        continue;
+      }
       if (input !== document.activeElement || input.dataset.key! in next) input.value = String(toSlider(ctl, x));
       const text = showValue(ctl, x);
       input.previousElementSibling!.textContent = text;
@@ -161,7 +166,8 @@ async function makeLive(fig: HTMLElement, hideTip: () => void) {
   };
   for (const input of inputs) {
     const key = input.dataset.key!;
-    input.addEventListener('input', () => set({ [key]: fromSlider(def.controls![key], Number(input.value)) }));
+    const ctl = def.controls![key];
+    input.addEventListener('input', () => set({ [key]: 'options' in ctl ? Number(input.value) : fromSlider(ctl, Number(input.value)) }));
   }
   box?.querySelector('.chart-reset')?.addEventListener('click', () => set(initialValues(def)));
   if (box) {
@@ -171,8 +177,8 @@ async function makeLive(fig: HTMLElement, hideTip: () => void) {
 
   new ResizeObserver(() => {
     const w = Math.floor(plot.clientWidth);
-    // Enlarged charts scale up as they are; everything else is redrawn at its new width.
-    if (!w || w === width || fig.classList.contains('zoomed')) return;
+    // Enlarged charts scale up as they are, except on a phone, where they get the wide drawing.
+    if (!w || w === width || (fig.classList.contains('zoomed') && innerWidth > 600)) return;
     width = w;
     redraw();
   }).observe(plot);
@@ -193,6 +199,10 @@ export function initCharts(root: ParentNode = document) {
     { rootMargin: '600px 0px' },
   );
   for (const fig of figs) {
+    if ('diagram' in fig.dataset) {
+      initDiagram(fig);
+      continue;
+    }
     label(fig.querySelector('.chart-plot')!);
     if ('live' in fig.dataset || matchMedia('(max-width: 600px)').matches) near.observe(fig);
   }

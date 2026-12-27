@@ -13,7 +13,7 @@ Eine Managerin stellt eine einfache Frage: *Liefern wir schneller als im letzten
 
 Business Intelligence and Analytics (BI&A) ist die Praxis, solche Daten an einen Ort zu bringen, an dem sie solche Fragen beantworten können. Die vier Begriffe, die man am häufigsten hört, **Data Warehouse**, **Data Mart**, **OLAP-Cube** und **Data Lake**, werden meist als konkurrierende Produkte dargestellt. Meine These: Man versteht sie besser als Schichten, die jeweils ein anderes Problem lösen. Ein Lake bewahrt alles in Rohform, ein Warehouse macht die Daten konsistent und vertrauenswürdig, ein Mart schneidet den Ausschnitt für ein Publikum zu, und OLAP macht das Aufschneiden dieser Daten schnell. Das neuere **Lakehouse** versucht, die ersten beiden auf einer Plattform zu vereinen, und alle zusammen existieren, um das Berichtswesen zu versorgen. Welche man braucht, hängt davon ab, wer fragt, wie oft sich die Fragen ändern und wie viel man in saubere Daten investieren kann. Dieser Artikel erklärt jede Schicht, wie ein Lake in Zonen aufgeteilt wird, die zwei Wege des Berichtswesens, ihre Kosten, was die Forschung dazu sagt, ob sich das alles lohnt, und ein Data-Lake-artiges System, das ich vor etwa zwei Jahren konzipiert und entwickelt habe, um Managern die Lieferleistung über DORA-Metriken zu zeigen.
 
-![Schema: Operative Systeme speisen einen Data Lake, dieser ein Data Warehouse; Lake und Warehouse sind zusammen als Lakehouse umrahmt. Das Warehouse speist Data Marts für Finanzen, Vertrieb und Delivery, diese speisen OLAP-Cubes und die wiederum Standard- und Self-Service-Berichte.](./images/bi-overview-layers.png)
+![Schema: Operative Systeme speisen einen Data Lake, dieser ein Data Warehouse; Lake und Warehouse sind zusammen als Lakehouse umrahmt. Das Warehouse speist Data Marts für Finanzen, Vertrieb und Delivery, diese speisen OLAP-Cubes und die wiederum Standard- und Self-Service-Berichte.](chart:bi-overview)
 
 *Wie die Systemtypen zusammenhängen. Reale Lösungen überspringen oft Schichten, zum Beispiel werden Marts direkt aus dem Lake gespeist.*
 
@@ -34,7 +34,7 @@ Bill Inmon, der den Begriff bekannt gemacht hat, definierte ein Data Warehouse a
 
 Daten gelangen per ETL (Extract, Transform, Load) hinein: Sie werden *vor* dem Speichern bereinigt und vereinheitlicht. Das nennt man **Schema-on-Write**. Die übliche Form ist Ralph Kimballs dimensionales Modell [3]: eine zentrale *Faktentabelle* messbarer Ereignisse (ein Verkauf, ein Deployment), umgeben von *Dimensionstabellen*, die sie beschreiben (Datum, Team, Service). Aufgezeichnet sieht das aus wie ein Stern, daher „Sternschema“.
 
-![Sternschema: eine Tabelle fact_deployment in der Mitte mit Schlüsseln und Kennzahlen, verbunden mit vier Dimensionstabellen: dim_date, dim_team, dim_service und dim_environment.](./images/bi-star-schema.png)
+![Sternschema: eine Tabelle fact_deployment in der Mitte mit Schlüsseln und Kennzahlen, verbunden mit vier Dimensionstabellen: dim_date, dim_team, dim_service und dim_environment.](chart:bi-star-schema)
 
 *Ein Sternschema für Deployments: eine Faktentabelle mit Ereignissen, darum die Dimensionstabellen. Illustrativ.*
 
@@ -48,7 +48,7 @@ Die besten Belege dafür, was Warehouses erfolgreich macht, sind nicht technisch
 
 Ein Data Mart ist ein kleinerer Speicher für eine Abteilung oder einen Fragenkreis: Finanzen, Vertrieb oder Engineering-Management. Kimballs Ansatz baut das Warehouse *aus* Marts, die sich gemeinsame, vereinheitlichte Dimensionen teilen, sodass „Team“ im Engineering-Mart sauber mit „Team“ im Finanz-Mart verknüpft werden kann [3]. Inmons Ansatz baut zuerst das zentrale Warehouse und leitet die Marts daraus ab [2]. So oder so ist ein Mart eine Sicht, die für einen bestimmten Leser zugeschnitten ist.
 
-![Drei Felder. Top-down: Quellen speisen ein zentrales Enterprise Warehouse, das drei abhängige Marts speist. Bus-Architektur: jede Quelle speist einen Mart, und die Marts teilen sich vereinheitlichte Dimensionen. Unabhängige Marts: jede Quelle speist ihren eigenen Mart, mit dem Hinweis, dass zwei Definitionen von Team zwei verschiedene Zahlen ergeben.](./images/bi-data-marts.png)
+![Drei Felder. Top-down: Quellen speisen ein zentrales Enterprise Warehouse, das drei abhängige Marts speist. Bus-Architektur: jede Quelle speist einen Mart, und die Marts teilen sich vereinheitlichte Dimensionen. Unabhängige Marts: jede Quelle speist ihren eigenen Mart, mit dem Hinweis, dass zwei Definitionen von Team zwei verschiedene Zahlen ergeben.](chart:bi-data-marts)
 
 *Drei Wege, Data Marts zu bauen. Illustrativ.*
 
@@ -62,7 +62,7 @@ OLAP (Online Analytical Processing) ist kein Speicher, sondern eine Art zu frage
 
 Gray und Kollegen formalisierten das in SQL als die Operatoren `CUBE` und `ROLLUP`, die eine Gruppierung samt aller Zwischensummen in einer Abfrage berechnen [7]. Klassische OLAP-Server berechneten diese Aggregate vorab (MOLAP), andere bei Bedarf aus relationalen Tabellen (ROLAP) [1].
 
-![Ein dreidimensionaler Würfel der Deployments nach Team, Monat und Service; die Vorderseite zeigt Zahlen für den Service api. Daneben vier Kästen, die Roll-up, Drill-down, Slice und Dice beschreiben.](./images/bi-olap-cube.png)
+![Ein dreidimensionaler Würfel der Deployments nach Team, Monat und Service; die Vorderseite zeigt Zahlen für den Service api. Daneben vier Kästen, die Roll-up, Drill-down, Slice und Dice beschreiben.](chart:bi-olap-cube)
 
 *Ein OLAP-Cube und seine vier Standardoperationen. Die Zahlen sind erfunden.*
 
@@ -117,7 +117,7 @@ Die Zeile `ALL` ist der Roll-up. Der Gesamtmedian (23 h) ist kein Durchschnitt d
 
 James Dixon prägte 2010 den Begriff „Data Lake“ [4]. Die Idee kehrt das Warehouse um: Rohdaten in ihrem Originalformat günstig speichern und erst dann Struktur auferlegen, wenn jemand sie liest (**Schema-on-Read**). Der Überblick von Hai und Kollegen beschreibt den Lake als Gegenstück zu Schema-on-Write-Systemen, stellt aber auch fest, dass es im Fach noch keine vereinbarte Definition gibt, was ein Lake leisten muss [8].
 
-![Zwei Abläufe. Schema-on-Write: Quellen, Modellieren und Bereinigen, Speichern mit festem Schema, schnelle konsistente Abfragen. Schema-on-Read: Quellen, roh speichern, zur Abfragezeit interpretieren, flexible Abfragen, die Können erfordern.](./images/bi-schema-write-read.png)
+![Zwei Abläufe. Schema-on-Write: Quellen, Modellieren und Bereinigen, Speichern mit festem Schema, schnelle konsistente Abfragen. Schema-on-Read: Quellen, roh speichern, zur Abfragezeit interpretieren, flexible Abfragen, die Können erfordern.](chart:bi-schema-write-read)
 
 *Schema-on-Write gegenüber Schema-on-Read: dieselbe Arbeit, zu einem anderen Zeitpunkt bezahlt.*
 
@@ -141,7 +141,7 @@ Die übliche Abwehr gegen den Sumpf ist, den Lake in **Zonen** aufzuteilen, jede
 
 Viele Organisationen betrieben am Ende Lake und Warehouse zugleich: Rohdaten im Lake, dann eine Kopie für BI im Warehouse. Zwei Kopien bedeuten zusätzliches ETL, zusätzliche Kosten und ein Warehouse, das dem Lake immer hinterherhinkt. Das **Lakehouse** versucht, die zweite Kopie abzuschaffen. Armbrust und Kollegen argumentieren, dass offene Dateiformate wie Parquet plus eine transaktionale Metadatenschicht darüber dem Lake selbst geben können, was Warehouses attraktiv machte: Transaktionen, Schemadurchsetzung, Indexierung und schnelles SQL [9]. Ihr Abstract nennt die Probleme der Warehouses, auf die es zielt: veraltete Daten, Zuverlässigkeit, Gesamtbetriebskosten, Lock-in und eingeschränkte Unterstützung für Machine Learning [9]. Offene Tabellenformate wie Delta Lake, Apache Iceberg und Apache Hudi implementieren diese Metadatenschicht [9].
 
-![Links: zweistufiger Aufbau, bei dem Quellen einen Lake speisen, der Lake Data Science und eine ETL-Kopie in ein Warehouse speist, das BI speist; ein Hinweis warnt vor zwei Kopien der Daten. Rechts: Lakehouse, bei dem Quellen offene Dateien mit einer Metadatenschicht speisen und BI wie Data Science aus einer Kopie arbeiten.](./images/bi-lakehouse.png)
+![Links: zweistufiger Aufbau, bei dem Quellen einen Lake speisen, der Lake Data Science und eine ETL-Kopie in ein Warehouse speist, das BI speist; ein Hinweis warnt vor zwei Kopien der Daten. Rechts: Lakehouse, bei dem Quellen offene Dateien mit einer Metadatenschicht speisen und BI wie Data Science aus einer Kopie arbeiten.](chart:bi-lakehouse)
 
 *Zweistufig, Lake plus Warehouse, gegenüber einem Lakehouse. Illustrativ.*
 
@@ -156,7 +156,7 @@ Alle bisherigen Systeme existieren, um das Berichtswesen zu versorgen: die richt
 - **Standardberichte** sind fest und regelmäßig: der wöchentliche Delivery-Bericht, das monatliche Management-Paket. Spezialisten bauen sie auf gesteuerten Definitionen aus der Konsumzone, sodass alle dieselben Zahlen sehen. Ihre Schwäche: Jede neue Frage wird zum Änderungsantrag.
 - **Self-Service-Ad-hoc-Berichte** lassen Manager und Analysten ihre eigenen Fragen sofort beantworten, indem sie Metriken in einem BI-Tool auf Basis eines OLAP-Modells oder einer semantischen Schicht filtern, aufschneiden und kombinieren, ohne SQL zu schreiben oder auf die IT zu warten.
 
-![Aus der Konsumzone zwei Wege: Standardberichte (ein Spezialist baut den Bericht, er erscheint regelmäßig mit festem Layout, Manager lesen ihn) und Self-Service-Ad-hoc-Berichte (semantische Schicht oder OLAP-Modell, die Managerin filtert und schneidet auf, die Antwort kommt sofort).](./images/bi-reporting.png)
+![Aus der Konsumzone zwei Wege: Standardberichte (ein Spezialist baut den Bericht, er erscheint regelmäßig mit festem Layout, Manager lesen ihn) und Self-Service-Ad-hoc-Berichte (semantische Schicht oder OLAP-Modell, die Managerin filtert und schneidet auf, die Antwort kommt sofort).](chart:bi-reporting)
 
 *Zwei Wege des Berichtswesens. Self-Service funktioniert nur auf kuratierten Daten.*
 
@@ -195,7 +195,7 @@ Der Satz hat sich über die Zeit verändert. Laut DORAs eigener Geschichte stand
 
 **Wie es gebaut war.** Die Daten kamen aus vielfältigen Tools entlang des gesamten Delivery-Prozesses. Die Abbildung unten zeigt die allgemeine Form eines solchen Systems. Sie ist ein illustratives, vereinfachtes Schema der Data-Lake-Vorlage, der das System folgte, nicht seine exakte Produktionsarchitektur.
 
-![Illustratives Schema: Quell-Tools speisen eine transiente Ladezone, dann eine Rohdatenzone, eine kuratierte Zone mit vereinheitlichten IDs, Fakten und Dimensionen, und eine Konsumzone mit DORA-Mart und OLAP-Modell. Eine Discovery-Sandbox bedient sich aus Roh- und kuratierter Zone. Ein Metadatenkatalog mit Qualitätsprüfungen umfasst alle Zonen. Die Konsumzone speist das Berichtswesen, aufgeteilt in Standard- und Self-Service-Ad-hoc-Berichte für Manager und Stakeholder.](./images/bi-delivery-lake-diagram.png)
+![Illustratives Schema: Quell-Tools speisen eine transiente Ladezone, dann eine Rohdatenzone, eine kuratierte Zone mit vereinheitlichten IDs, Fakten und Dimensionen, und eine Konsumzone mit DORA-Mart und OLAP-Modell. Eine Discovery-Sandbox bedient sich aus Roh- und kuratierter Zone. Ein Metadatenkatalog mit Qualitätsprüfungen umfasst alle Zonen. Die Konsumzone speist das Berichtswesen, aufgeteilt in Standard- und Self-Service-Ad-hoc-Berichte für Manager und Stakeholder.](chart:bi-delivery-lake)
 
 *Illustratives, vereinfachtes Schema eines Data-Lake-artigen Delivery-Analysesystems. Nicht die exakte Produktionsarchitektur.*
 

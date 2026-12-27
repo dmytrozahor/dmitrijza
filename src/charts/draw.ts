@@ -1,7 +1,7 @@
 // Draws a chart definition with Observable Plot in the house theme. Used at build time (with a small
 // DOM) and in the browser (when a chart is redrawn), so both give the same picture.
 import type * as PlotNS from '@observablehq/plot';
-import { c, type ChartDef, type Control, type Panel, type Values } from './define';
+import { c, type ChartDef, type Panel, type Slider, type Values } from './define';
 
 /** Article column width; the static version is drawn at this width. */
 export const STATIC_WIDTH = 700;
@@ -13,9 +13,9 @@ export const initialValues = (def: ChartDef): Values =>
   Object.fromEntries(Object.entries(def.controls ?? {}).map(([k, ctl]) => [k, ctl.value]));
 
 // Sliders work in log10 units for log controls.
-export const toSlider = (ctl: Control, x: number) => (ctl.scale === 'log' ? Math.log10(x) : x);
-export const fromSlider = (ctl: Control, x: number) => (ctl.scale === 'log' ? 10 ** x : x);
-export const showValue = (ctl: Control, x: number) =>
+export const toSlider = (ctl: Slider, x: number) => (ctl.scale === 'log' ? Math.log10(x) : x);
+export const fromSlider = (ctl: Slider, x: number) => (ctl.scale === 'log' ? 10 ** x : x);
+export const showValue = (ctl: Slider, x: number) =>
   ctl.format ? ctl.format(x) : x.toLocaleString('en-US', { maximumSignificantDigits: 3 });
 
 type Scale = PlotNS.ScaleOptions & { grid?: unknown };
