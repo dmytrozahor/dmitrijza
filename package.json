@@ -23,7 +23,9 @@
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
     "satori": "^0.65.0",
-    "unist-util-visit": "^5.1.0"
+    "unist-util-visit": "^5.1.0",
+    "vega": "^6.4.5",
+    "vega-lite": "^6.5.0"
   },
   "devDependencies": {
     "pagefind": "^1.6.0"

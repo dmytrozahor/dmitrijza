@@ -1219,6 +1219,13 @@ a:hover .arrow {
   --ch-ua: #0e7490;
   --ch-ru_soft: #e9c9a6;
   --ch-ua_soft: #a9d3de;
+  /* Series colours in fixed order, checked for colour-blind readers; seq0 is the low end of a scale. */
+  --ch-s1: #6347d1;
+  --ch-s2: #c2620a;
+  --ch-s3: #0a83a6;
+  --ch-s4: #d1437f;
+  --ch-s5: #5a8a12;
+  --ch-seq0: #e8e4f6;
 }
 :root[data-theme='dark'] {
   --ch-bg: #141416;
@@ -1233,6 +1240,16 @@ a:hover .arrow {
   --ch-ua: #3fb3cf;
   --ch-ru_soft: #6b4a2a;
   --ch-ua_soft: #2a5561;
+  --ch-s1: #8d77f0;
+  --ch-s2: #cf7a22;
+  --ch-s3: #2196b8;
+  --ch-s4: #dc5a92;
+  --ch-s5: #6f9e2c;
+  --ch-seq0: #26223a;
+}
+/* The image gives way once its chart is live (beats the light/dark rules above). */
+.prose img[hidden] {
+  display: none !important;
 }
 .prose .ichart {
   margin: 1.5em 0;
@@ -1254,8 +1271,23 @@ a:hover .arrow {
 .ichart [data-tip]:focus {
   outline: none;
 }
-.ichart.hot [data-tip]:not(.on) {
+.ichart svg[data-size='narrow'] {
+  display: none;
+}
+@media (max-width: 560px) {
+  .ichart svg[data-size='wide'] {
+    display: none;
+  }
+  .ichart svg[data-size='narrow'] {
+    display: block;
+  }
+}
+.ichart.hot [data-tip]:not(.on, [data-ghost]) {
   opacity: 0.35;
+}
+/* Points of a line are invisible until they are read. */
+.ichart [data-ghost].on {
+  opacity: 1;
 }
 .ichart [data-tip].on {
   stroke: var(--ch-text);

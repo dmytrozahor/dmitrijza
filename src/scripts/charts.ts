@@ -1,5 +1,8 @@
-// Interactive charts (src/lib/rehype-charts.mjs): swap each chart's PNG for its SVG and show a
+// Interactive charts (src/lib/rehype-charts.mjs, src/lib/remark-charts.mjs): swap each chart's PNG for its SVG and show a
 // tooltip for the bar or region under the pointer, finger or keyboard focus.
+// Small marks are hard to hit: a pointer this close (px) to a mark reads it.
+const REACH = 24;
+
 export function initCharts(root: ParentNode = document) {
   const tipEl = document.createElement('div');
   tipEl.className = 'ichart-tip';
@@ -38,12 +41,41 @@ export function initCharts(root: ParentNode = document) {
     if (!imgs.length) continue;
     imgs[imgs.length - 1].before(box);
     for (const i of imgs) i.hidden = true;
-    for (const el of box.querySelectorAll<SVGElement>('[data-tip]')) {
-      el.setAttribute('tabindex', '0');
-      el.setAttribute('aria-label', el.dataset.tip ?? '');
+    // One tab stop per chart; the arrow keys, Home and End walk through its marks.
+    for (const svg of box.querySelectorAll('svg')) {
+      const marks = [...svg.querySelectorAll<SVGElement>('[data-tip]')];
+      marks.forEach((el, i) => {
+        el.setAttribute('tabindex', i ? '-1' : '0');
+        el.setAttribute('role', 'img');
+        el.setAttribute('aria-label', el.dataset.tip ?? '');
+      });
+      svg.addEventListener('keydown', (e) => {
+        const i = marks.indexOf(e.target as SVGElement);
+        const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: marks.length - 1 }[e.key];
+        if (i < 0 || to === undefined) return;
+        e.preventDefault();
+        const next = marks[Math.min(Math.max(to, 0), marks.length - 1)];
+        marks[i].setAttribute('tabindex', '-1');
+        next.setAttribute('tabindex', '0');
+        next.focus({ preventScroll: true });
+      });
     }
+    // The mark under the pointer, or else the nearest small one within reach.
+    const markAt = (e: PointerEvent) => {
+      const hit = (e.target as Element).closest<SVGElement>('[data-tip]');
+      if (hit) return hit;
+      let best: SVGElement | null = null;
+      let dist = REACH;
+      for (const el of box.querySelectorAll<SVGElement>('[data-tip]')) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || r.width > REACH || r.height > REACH) continue;
+        const d = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+        if (d < dist) [best, dist] = [el, d];
+      }
+      return best;
+    };
     box.addEventListener('pointermove', (e) => {
-      const el = (e.target as Element).closest<SVGElement>('[data-tip]');
+      const el = markAt(e);
       if (el) show(el, e.clientX, e.clientY);
       else if (e.pointerType === 'mouse') hide();
     });
@@ -51,7 +83,7 @@ export function initCharts(root: ParentNode = document) {
       if (e.pointerType === 'mouse') hide();
     });
     box.addEventListener('pointerdown', (e) => {
-      const el = (e.target as Element).closest<SVGElement>('[data-tip]');
+      const el = markAt(e);
       if (el) show(el, e.clientX, e.clientY);
       else hide();
     });

@@ -3,3 +3,5 @@ dist/
 .astro/
 .idea/
 .DS_Store
+# Chart PNGs, rendered at build time (src/lib/chart-render.mjs)
+public/charts/

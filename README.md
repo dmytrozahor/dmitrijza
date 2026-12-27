@@ -16,6 +16,11 @@ Both versions share one URL, `/blog/alter-mannheim/`. Add `?lang=uk` to show the
 it (or with an unknown value) the English one is shown. A post may exist in Ukrainian only; then that is its
 default. Languages are configured in `src/i18n.ts`.
 
+## Charts
+
+Plots and statistical charts are Vega-Lite specs in a `vega-lite` code block or a `.vl.json` file, rendered at
+build time in the site's style: see [docs/charts.md](docs/charts.md).
+
 ## Telegram announcements
 
 After each successful deploy, `.github/workflows/telegram.yml` posts newly added posts to a Telegram channel:
