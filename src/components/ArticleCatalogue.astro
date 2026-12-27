@@ -60,6 +60,8 @@ const items = posts.map((post, i) => ({
   no: total - i, // newest has the highest number
   minutes: readingTime(post.body),
   onPage: i >= first && i < first + ARTICLES_PER_PAGE,
+  // The first six cards of the page rise in one after another at the end of the opening (Opening.astro).
+  rise: i >= first && i < first + 6 ? { 'data-rise': '', style: `--n:${i - first}` } : {},
 }));
 const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePageUrl(1, 'list')) };
 ---
@@ -176,9 +178,9 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
     {
       view === 'tiles' && (
         <ul class="tiles" aria-label="Articles">
-          {items.map(({ post, minutes, onPage }, i) => {
+          {items.map(({ post, minutes, onPage, rise }, i) => {
             return (
-              <li data-min={minutes} data-cat={post.data.category} data-tags={post.data.tags.map(slugifyTag).join(' ')} hidden={!onPage}>
+              <li {...rise} data-min={minutes} data-cat={post.data.category} data-tags={post.data.tags.map(slugifyTag).join(' ')} hidden={!onPage}>
                 <a class="tile" href={postUrl(post)} lang={post.lang} data-new-row>
                   <div class="tile-media" data-cat={post.data.category}>
                     <NewBadge kind="articles" date={post.data.date} class="on-cover" />
@@ -234,8 +236,8 @@ const viewBase = { tiles: url(articlePageUrl(1, 'tiles')), list: url(articlePage
       {
         [items].map((rows) => (
           <div class="group" role="rowgroup">
-            {rows.map(({ post, no, minutes, onPage }) => (
-              <a class="row" role="row" href={postUrl(post)} lang={post.lang} data-new-row data-cat={post.data.category} data-min={minutes} data-tags={post.data.tags.map(slugifyTag).join(' ')} hidden={!onPage}>
+            {rows.map(({ post, no, minutes, onPage, rise }) => (
+              <a class="row" {...rise} role="row" href={postUrl(post)} lang={post.lang} data-new-row data-cat={post.data.category} data-min={minutes} data-tags={post.data.tags.map(slugifyTag).join(' ')} hidden={!onPage}>
                 <span class="no" role="cell">
                   {String(no).padStart(2, '0')}
                 </span>

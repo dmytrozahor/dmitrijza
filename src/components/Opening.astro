@@ -21,6 +21,8 @@ const seams = [25, 50, 75];
 ---
 
 <div class="opening opening-curtain" aria-hidden="true">
+  <div class="focus"></div>
+  <div class="lights"></div>
   <div class="valance"></div>
   <div class="drape drape-l"></div>
   <div class="drape drape-r"></div>
@@ -32,6 +34,8 @@ const seams = [25, 50, 75];
 </div>
 
 <div class="opening opening-tiles" aria-hidden="true">
+  <div class="focus"></div>
+  <div class="lights"></div>
   <div class="valance"></div>
   {
     tiles.map((i) => (
@@ -78,7 +82,8 @@ const seams = [25, 50, 75];
     // Left halfway and restored with the back button: don't resume.
     addEventListener('pageshow', function (e) { if (e.persisted) finish(); });
     el.addEventListener('animationend', function (e) {
-      if (e.animationName === 'opening-end') finish();
+      // The last cards are still rising when the layer goes.
+      if (e.animationName === 'opening-end') setTimeout(finish, 300);
     });
   })();
 </script>
@@ -99,12 +104,12 @@ const seams = [25, 50, 75];
     /* Hides the layer at the end even if the script never runs. */
     animation: opening-end 1ms var(--end) forwards;
   }
-  .opening-curtain { --end: 2.6s; --part-at: 1.9s; --part-for: 0.7s; --valance-at: 2.25s; --valance-for: 0.3s; }
+  .opening-curtain { --end: 2.8s; --reveal-at: 1.9s; --settle-at: 1.95s; --part-at: 1.9s; --part-for: 0.7s; --valance-at: 2.25s; --valance-for: 0.3s; }
   :global(html[data-opening='short']) .opening-curtain {
-    --end: 0.7s; --part-at: 0.1s; --part-for: 0.55s; --valance-at: 0.4s; --valance-for: 0.25s;
+    --end: 0.7s; --reveal-at: 0.1s; --part-at: 0.1s; --part-for: 0.55s; --valance-at: 0.4s; --valance-for: 0.25s;
   }
   :global(html[data-opening='short']) .opening-curtain svg { display: none; }
-  .opening-tiles { --end: 2.3s; --valance-at: 1.95s; --valance-for: 0.3s; --u: min(1.2vh, 1.6vw); perspective: 1100px; }
+  .opening-tiles { --end: 2.3s; --reveal-at: 1.4s; --settle-at: 1.45s; --valance-at: 1.95s; --valance-for: 0.3s; --u: min(1.2vh, 1.6vw); perspective: 1100px; }
   :global(html[data-opening='curtain']) .opening-curtain,
   :global(html[data-opening='short']) .opening-curtain,
   :global(html[data-opening='tiles']) .opening-tiles { display: block; }
@@ -116,11 +121,16 @@ const seams = [25, 50, 75];
   :global(html[data-opening='curtain'] main) { animation: opening-settle 0.6s 1.95s cubic-bezier(0.2, 0.7, 0.2, 1); }
   :global(html[data-opening='tiles'] main) { animation: opening-settle 0.6s 1.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
   :global(html[data-opening='short'] main) { animation: opening-settle 0.5s 0.15s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  /* The first cards of a list page rise in one after another; an article's header fades up. */
+  :global(html[data-opening='curtain'] [data-rise]) { animation: opening-rise 0.5s calc(2.15s + var(--n) * 0.07s) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  :global(html[data-opening='tiles'] [data-rise]) { animation: opening-rise 0.5s calc(1.65s + var(--n) * 0.07s) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  :global(html[data-opening='short'] .post-head) { --rise: 8px; animation: opening-rise 0.35s 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  @keyframes opening-rise { from { opacity: 0; transform: translateY(var(--rise, 12px)); } }
   @keyframes opening-settle { from { transform: scale(0.985); opacity: 0.4; } }
 
   @media (prefers-reduced-motion: reduce), print {
     .opening.opening { display: none !important; }
-    :global(html[data-opening] main) { animation: none !important; }
+    :global(html[data-opening] :is(main, [data-rise], .post-head)) { animation: none !important; }
   }
 
   svg { position: absolute; display: block; overflow: visible; fill: #fff; }
@@ -134,6 +144,26 @@ const seams = [25, 50, 75];
   }
   @keyframes opening-fade { to { opacity: 0; } }
 
+  /* Between the page and the curtain: a blur that fades as the page comes into focus, and a dim violet wash that
+     fades like house lights coming up. The blur radius never changes, only the opacity of the layer. Both appear
+     just before the curtain moves, so nothing is blurred while it is closed. */
+  .focus, .lights { position: absolute; inset: 0; opacity: 0; visibility: hidden; }
+  .focus { --fade-at: calc(var(--settle-at) + 0.1s); --fade-for: 0.4s; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .lights {
+    --fade-at: var(--settle-at);
+    --fade-for: 0.8s;
+    background: radial-gradient(120% 90% at 50% 40%, rgb(20 8 70 / 0.18), rgb(20 8 70 / 0.45));
+  }
+  :global(html[data-opening='short']) .focus { --fade-at: 0.15s; --fade-for: 0.3s; }
+  :global(html[data-opening='short']) .lights { --fade-at: 0.15s; --fade-for: 0.45s; }
+  .focus, .lights {
+    animation:
+      opening-show calc(var(--fade-at) - var(--reveal-at) + 0.05s) var(--reveal-at),
+      opening-dim var(--fade-for) var(--fade-at) ease-out;
+  }
+  @keyframes opening-show { from, to { opacity: 1; visibility: visible; } }
+  @keyframes opening-dim { from { opacity: 1; visibility: visible; } to { opacity: 0; visibility: visible; } }
+
   /* Darker band with a scalloped hem along the top; lifts away last. */
   .valance {
     position: absolute;
@@ -145,7 +175,7 @@ const seams = [25, 50, 75];
       linear-gradient(var(--violet-deep), var(--violet-deep)) 0 0 / 100% calc(100% - 18px) no-repeat;
     animation: opening-lift var(--valance-for) var(--valance-at) cubic-bezier(0.5, 0, 0.8, 0.4) forwards;
   }
-  @keyframes opening-lift { to { transform: translateY(-105%); } }
+  @keyframes opening-lift { to { transform: translateY(-105%); opacity: 0.3; } }
 
   /* Curtain. The alpaca stands between the drapes: behind the left one, in front of the right one. */
   .drape {
@@ -200,10 +230,12 @@ const seams = [25, 50, 75];
     transform: var(--hidden);
     transform-origin: 40% 60%;
     animation:
+      opening-appear 0.3s 0.8s ease-out both,
       opening-peek 0.45s 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.15) forwards,
       opening-nod 0.24s 1.55s ease-in-out,
       opening-hide 0.2s 1.72s cubic-bezier(0.6, 0, 0.9, 0.5) forwards;
   }
+  @keyframes opening-appear { from { opacity: 0; } }
   @keyframes opening-peek { to { transform: none; } }
   @keyframes opening-nod { 50% { transform: rotate(-6deg); } }
   @keyframes opening-hide {

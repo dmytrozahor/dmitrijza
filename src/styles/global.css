@@ -1604,7 +1604,7 @@ a:hover .arrow {
   background: transparent;
 }
 .zoom-dialog::backdrop {
-  background: rgba(10, 10, 14, 0.82);
+  background: rgb(20 20 22 / 0.5);
 }
 .zoom-stage {
   display: grid;
@@ -1666,7 +1666,8 @@ a:hover .arrow {
   height: 40px;
   border: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
+  /* Dark enough to read over a light figure as well as over the backdrop. */
+  background: rgb(20 20 22 / 0.7);
   color: #fff;
   font-size: 26px;
   line-height: 1;
@@ -1674,5 +1675,40 @@ a:hover .arrow {
 }
 .zoom-close:hover,
 .zoom-close:focus-visible {
-  background: rgba(255, 255, 255, 0.26);
+  background: rgb(20 20 22 / 0.9);
+}
+
+/* Fades: dialogs (search, enlarged figure) over a blurred page, article images once loaded (PostLayout.astro). */
+@media (prefers-reduced-motion: no-preference) {
+  dialog::backdrop {
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    animation: ui-fade 0.2s ease-out;
+  }
+  .search-dialog[open],
+  .zoom-dialog[open] .zoom-stage {
+    animation: ui-pop 0.2s ease-out;
+  }
+  .prose img {
+    transition: opacity 0.3s ease-out;
+  }
+  .prose img.is-loading {
+    opacity: 0;
+  }
+}
+@media print {
+  .prose img.is-loading {
+    opacity: 1;
+  }
+}
+@keyframes ui-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ui-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
 }

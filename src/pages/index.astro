@@ -46,7 +46,7 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
       <div class="front">
         {
           lead && (
-            <a class="lead-story" href={postUrl(lead)} lang={lead.lang} data-new-row>
+            <a class="lead-story" data-rise style="--n:0" href={postUrl(lead)} lang={lead.lang} data-new-row>
               {lead.data.cover ? (
                 <Image class="lead-media" src={lead.data.cover} alt="" widths={[400, 700]} sizes="(max-width: 860px) 100vw, 320px" />
               ) : (
@@ -77,8 +77,8 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
         }
         <div class="side-stories">
           {
-            secondary.map((p) => (
-              <a class="side-story" href={postUrl(p)} lang={p.lang} data-new-row>
+            secondary.map((p, i) => (
+              <a class="side-story" data-rise style={`--n:${i + 1}`} href={postUrl(p)} lang={p.lang} data-new-row>
                 <p class="card-line">
                   {categoryOf(p) && (
                     <span class="cat" data-cat={p.data.category}>
@@ -103,7 +103,7 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
 
     <!-- Sections, blog and projects in one row of three columns. -->
     <div class="bottom">
-      <section aria-labelledby="sections-label">
+      <section aria-labelledby="sections-label" data-rise style="--n:3">
         <h2 class="section-label" id="sections-label">Sections</h2>
         <ul class="list">
           {
@@ -124,7 +124,7 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
         <a class="more-link" href={url('/articles/')}>
           All articles <span class="arrow" aria-hidden="true">→</span>
         </a>
-      </section>      <section aria-labelledby="blog-label">
+      </section>      <section aria-labelledby="blog-label" data-rise style="--n:4">
         <h2 class="section-label" id="blog-label">From the blog</h2>
         <ul class="list">
           {
@@ -146,7 +146,7 @@ const when = (p: Post) => formatDate(p.data.date, langInfo[p.lang].locale);
           All blog posts <span class="arrow" aria-hidden="true">→</span>
         </a>
       </section>
-      <section aria-labelledby="projects-label">
+      <section aria-labelledby="projects-label" data-rise style="--n:5">
         <h2 class="section-label" id="projects-label">Projects</h2>
         <ul class="list">
           {

@@ -61,7 +61,7 @@ const tagsOf = (p: Post) => p.data.tags.map(slugifyTag).join(' ');
 
       {
         latest && (
-          <section aria-labelledby="latest-label" data-post data-tags={tagsOf(latest)}>
+          <section aria-labelledby="latest-label" data-rise style="--n:0" data-post data-tags={tagsOf(latest)}>
             <h2 class="section-label" id="latest-label">Latest</h2>
             <a class:list={['card', 'feature', { 'no-cover': !latest.data.cover }]} href={postUrl(latest)} lang={latest.lang} data-new-row>
               {latest.data.cover && (
@@ -96,7 +96,7 @@ const tagsOf = (p: Post) => p.data.tags.map(slugifyTag).join(' ');
                 <p class="year-label">{year}</p>
                 <ul class="rows">
                   {items.map((p) => (
-                    <li data-post data-tags={tagsOf(p)}>
+                    <li {...(rest.indexOf(p) < 5 ? { 'data-rise': '', style: `--n:${rest.indexOf(p) + 1}` } : {})} data-post data-tags={tagsOf(p)}>
                       <a href={postUrl(p)} lang={p.lang} data-new-row>
                         <time datetime={p.data.date.toISOString()}>{shortDate(p)}</time>
                         <span class="row-text">

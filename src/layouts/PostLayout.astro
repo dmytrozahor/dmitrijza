@@ -233,6 +233,14 @@ import Comments from '../components/Comments.astro';
   import { initZoom } from '../scripts/zoom';
   initCharts();
   initZoom();
+  // Images still on their way fade in when they arrive (global.css).
+  for (const img of document.querySelectorAll<HTMLImageElement>('.prose img')) {
+    if (img.complete) continue;
+    img.classList.add('is-loading');
+    const show = () => img.classList.remove('is-loading');
+    img.addEventListener('load', show, { once: true });
+    img.addEventListener('error', show, { once: true });
+  }
   // Code blocks: a header bar with the language (from Shiki's data-language) and a Copy button.
   for (const pre of document.querySelectorAll<HTMLPreElement>('.prose pre.astro-code')) {
     const block = document.createElement('div');

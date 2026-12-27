@@ -108,6 +108,11 @@ const isActive = (href: string) => current.startsWith(url(href));
     } catch {}
   });
 
+  const header = document.querySelector('.site-header');
+  const frost = () => header?.classList.toggle('is-scrolled', scrollY > 8);
+  frost();
+  addEventListener('scroll', frost, { passive: true });
+
   // Reading progress (posts only): a thin line under the header that fills as the article is read.
   const progress = document.querySelector<HTMLElement>('.read-progress');
   if (progress) {
@@ -136,9 +141,26 @@ const isActive = (href: string) => current.startsWith(url(href));
     position: sticky;
     top: 0;
     z-index: 50;
-    /* Opaque, no backdrop blur: a blurred sticky header repaints on every scroll frame. */
     background: var(--bg);
     border-bottom: 1px solid var(--border);
+  }
+  /* Frosted once the page has scrolled under it; opaque where that is unsupported or not wanted. */
+  @media (prefers-reduced-motion: no-preference) and (not (prefers-reduced-transparency: reduce)) {
+    @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+      .site-header {
+        transition:
+          background-color 0.2s,
+          border-color 0.2s;
+      }
+      .site-header:not(.is-scrolled) {
+        border-bottom-color: transparent;
+      }
+      .site-header.is-scrolled {
+        background: color-mix(in srgb, var(--bg) 72%, transparent);
+        -webkit-backdrop-filter: blur(12px) saturate(1.4);
+        backdrop-filter: blur(12px) saturate(1.4);
+      }
+    }
   }
   .bar {
     display: flex;
@@ -335,7 +357,7 @@ const isActive = (href: string) => current.startsWith(url(href));
     color: var(--text);
   }
   .search-dialog::backdrop {
-    background: rgb(0 0 0 / 0.35);
+    background: rgb(20 20 22 / 0.5);
   }
   .search-dialog-inner {
     position: relative;
