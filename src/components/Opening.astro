@@ -1,8 +1,9 @@
 ---
 // Opening animations, one picked at random per visit (the pick happens in the head script of Base.astro,
 // which sets data-opening on <html> before first paint; without it nothing here is displayed).
-//   curtain: hoof prints cross a violet curtain, the alpaca rises, blinks twice, ducks, the curtain opens.
-//   tiles:   the alpaca takes two steps, then the curtain turns away as four vertical tiles.
+//   curtain: hoof prints walk to the seam of a stage curtain, the alpaca peeks out, blinks twice, nods and
+//            slips back, the drapes part and the valance lifts.
+//   tiles:   the alpaca takes two steps and blinks, then the curtain turns inwards as four vertical panels.
 // Pure CSS motion; the script below only handles skipping and clean-up.
 // Replay one with ?opening=curtain or ?opening=tiles.
 import { ALPACA_PATH, EYE } from '../lib/alpaca.mjs';
@@ -15,12 +16,14 @@ const PRINT =
 const NECK = 'M23.6 89H39L39.6 220H23Z';
 const prints = [0, 1, 2, 3, 4, 5, 6];
 const tiles = [0, 1, 2, 3];
+const seams = [25, 50, 75];
 ---
 
 <div class="opening opening-curtain" aria-hidden="true">
+  <div class="valance"></div>
   <div class="drape drape-l"></div>
   <div class="drape drape-r"></div>
-  {prints.map((i) => <svg class="walk" style={`--i:${i}`} viewBox="0 0 12.4 14"><path d={PRINT} /></svg>)}
+  {prints.map((i) => <svg class="print" style={`--i:${i};--row:${i % 2}`} viewBox="0 0 12.4 14"><path d={PRINT} /></svg>)}
   <svg class="alpaca" viewBox="0 0 64 90">
     <path d={ALPACA_PATH} /><path d={NECK} />
     <circle class="eye" cx={EYE.cx} cy={EYE.cy} r={EYE.r} />
@@ -28,9 +31,10 @@ const tiles = [0, 1, 2, 3];
 </div>
 
 <div class="opening opening-tiles" aria-hidden="true">
+  <div class="valance"></div>
   {
     tiles.map((i) => (
-      <div class="tile" style={`--i:${i}`}>
+      <div class:list={['tile', i < 2 ? 'tile-l' : 'tile-r', i === 1 || i === 2 ? 'tile-inner' : 'tile-outer']} style={`--i:${i}`}>
         <svg class="print print-1" viewBox="0 0 12.4 14"><path d={PRINT} /></svg>
         <svg class="print print-2" viewBox="0 0 12.4 14"><path d={PRINT} /></svg>
         <svg class="alpaca" viewBox="0 0 64 90">
@@ -40,6 +44,7 @@ const tiles = [0, 1, 2, 3];
       </div>
     ))
   }
+  {seams.map((x) => <div class="seam" style={`left:${x}%`}></div>)}
 </div>
 
 <script is:inline>
@@ -55,6 +60,7 @@ const tiles = [0, 1, 2, 3];
       finished = true;
       events.forEach(function (e) { removeEventListener(e, skip, true); });
       delete root.dataset.opening;
+      if (main[0]) main[0].style.transformOrigin = '';
     }
     // Fade out quickly. The layer stays on top meanwhile, so a skipping tap can't hit a link under it.
     function skip() {
@@ -62,6 +68,12 @@ const tiles = [0, 1, 2, 3];
       setTimeout(finish, 220);
     }
     events.forEach(function (e) { addEventListener(e, skip, { capture: true, passive: true }); });
+    // The page settles around the middle of the screen, also when it was opened at an #anchor.
+    var main = document.getElementsByTagName('main');
+    document.addEventListener('animationstart', function (e) {
+      if (e.animationName === 'opening-settle' && main[0])
+        main[0].style.transformOrigin = '50% ' + (innerHeight / 2 - main[0].offsetTop + scrollY) + 'px';
+    });
     el.addEventListener('animationend', function (e) {
       if (e.animationName === 'opening-end') finish();
     });
@@ -71,9 +83,11 @@ const tiles = [0, 1, 2, 3];
 <style>
   .opening {
     --violet: #4c2fb3; /* brand violet in both themes */
+    --violet-deep: #3b2390;
     --u: min(1.2vh, 1.75vw); /* one unit of the alpaca's 64-unit grid */
-    /* Curtain folds, six across the box they are painted in. */
-    --folds: repeating-linear-gradient(90deg, transparent 0 3%, rgb(20 8 70 / 0.2) 8%, transparent 13%, rgb(255 255 255 / 0.05) 16.66%);
+    /* Curtain fabric: six folds across the box they are painted in, darker at the top and the hem. */
+    --folds: repeating-linear-gradient(90deg, rgb(20 8 70 / 0.22) 0, transparent 4%, rgb(255 255 255 / 0.06) 8.33%, transparent 12.5%, rgb(20 8 70 / 0.22) 16.66%);
+    --shade: linear-gradient(180deg, rgb(20 8 70 / 0.35), transparent 22%, transparent 70%, rgb(20 8 70 / 0.3));
     display: none;
     position: fixed;
     inset: 0;
@@ -82,114 +96,188 @@ const tiles = [0, 1, 2, 3];
     /* Hides the layer at the end even if the script never runs. */
     animation: opening-end 1ms var(--end) forwards;
   }
-  .opening-curtain { --end: 2.4s; }
-  .opening-tiles { --end: 2.3s; --u: min(1.2vh, 1.6vw); }
+  .opening-curtain { --end: 2.6s; --valance-at: 2.25s; }
+  .opening-tiles { --end: 2.3s; --valance-at: 1.95s; --u: min(1.2vh, 1.6vw); perspective: 1100px; }
   :global(html[data-opening='curtain']) .opening-curtain,
   :global(html[data-opening='tiles']) .opening-tiles { display: block; }
   .opening.is-skipped { opacity: 0; transition: opacity 0.2s ease-out; }
-  @media (prefers-reduced-motion: reduce), print {
-    .opening.opening { display: none !important; }
-  }
   @keyframes opening-end { to { visibility: hidden; } }
 
-  svg { position: absolute; display: block; overflow: visible; fill: #fff; }
-  .eye { fill: var(--violet); }
-  .alpaca { width: calc(64 * var(--u)); height: calc(90 * var(--u)); }
+  /* The page grows very slightly into place behind the curtain. No backwards fill: until then the page keeps
+     its real size, so jumps to an #anchor land correctly. */
+  :global(html[data-opening='curtain'] main) { animation: opening-settle 0.6s 1.95s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  :global(html[data-opening='tiles'] main) { animation: opening-settle 0.6s 1.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  @keyframes opening-settle { from { transform: scale(0.985); opacity: 0.4; } }
 
-  /* Curtain */
+  @media (prefers-reduced-motion: reduce), print {
+    .opening.opening { display: none !important; }
+    :global(html[data-opening] main) { animation: none !important; }
+  }
+
+  svg { position: absolute; display: block; overflow: visible; fill: #fff; }
+  .alpaca { width: calc(64 * var(--u)); height: calc(90 * var(--u)); }
+  .eye { fill: var(--violet); transform-box: fill-box; transform-origin: center; }
+  @keyframes opening-blink { 40%, 60% { transform: scaleY(0.1); } }
+  .print { opacity: 0; }
+  @keyframes opening-stamp {
+    from { opacity: 0; transform: scale(1.3); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes opening-fade { to { opacity: 0; } }
+
+  /* Darker band with a scalloped hem along the top; lifts away last. */
+  .valance {
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(9vh + 18px);
+    z-index: 5;
+    background:
+      radial-gradient(circle at 50% 0, var(--violet-deep) 17px, transparent 18px) 0 100% / 36px 18px repeat-x,
+      linear-gradient(var(--violet-deep), var(--violet-deep)) 0 0 / 100% calc(100% - 18px) no-repeat;
+    animation: opening-lift 0.3s var(--valance-at) cubic-bezier(0.5, 0, 0.8, 0.4) forwards;
+  }
+  @keyframes opening-lift { to { transform: translateY(-105%); } }
+
+  /* Curtain. The alpaca stands between the drapes: behind the left one, in front of the right one. */
   .drape {
     position: absolute;
-    inset: 0 auto 0 0;
+    top: 0;
+    bottom: 0;
     width: calc(50% + 1px);
-    background: var(--folds), var(--violet);
-    transform-origin: left;
-    animation: drape-l 0.65s 1.72s cubic-bezier(0.6, 0, 0.3, 1) forwards;
+    background: var(--shade), var(--folds), var(--violet);
+    transform-origin: 50% 0;
+    animation: 0.7s 1.9s cubic-bezier(0.55, 0, 0.25, 1) forwards;
   }
-  .drape-r { inset: 0 0 0 auto; transform-origin: right; animation-name: drape-r; }
-  /* Gathers the folds while it slides away. */
-  @keyframes drape-l { to { transform: translateX(-60%) scaleX(0.4); } }
-  @keyframes drape-r { to { transform: translateX(60%) scaleX(0.4); } }
-  .walk {
-    width: clamp(34px, 6vw, 76px);
-    left: calc(4% + var(--i) * 13.6%);
-    top: 52%;
-    opacity: 0;
-    animation: walk 0.62s calc(var(--i) * 0.09s) ease-out;
+  .drape-l { left: 0; z-index: 3; animation-name: opening-part-l; }
+  .drape-r { right: 0; z-index: 1; animation-name: opening-part-r; }
+  /* Soft shadow along the centre seam. */
+  .drape::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 10px;
+    background: linear-gradient(90deg, transparent, rgb(20 8 70 / 0.35));
   }
-  .walk:nth-of-type(even) { top: calc(52% + clamp(34px, 6vw, 76px)); }
-  @keyframes walk {
-    0% { opacity: 0; transform: scale(1.35); }
-    22%, 65% { opacity: 1; transform: none; }
-    100% { opacity: 0; }
+  .drape-r::after { right: auto; left: 0; transform: scaleX(-1); }
+  /* The hem trails behind like heavy fabric. */
+  @keyframes opening-part-l {
+    45% { transform: translateX(-38%) skewX(5deg); }
+    to { transform: translateX(-103%); }
+  }
+  @keyframes opening-part-r {
+    45% { transform: translateX(38%) skewX(-5deg); }
+    to { transform: translateX(103%); }
+  }
+  .opening-curtain .print {
+    --w: clamp(26px, 4.2vw, 52px);
+    width: var(--w);
+    z-index: 4;
+    left: calc(3% + var(--i) * 7.4%);
+    top: calc(70% - var(--row) * var(--w));
+    animation:
+      opening-stamp 0.18s calc(0.1s + var(--i) * 0.12s) ease-out forwards,
+      opening-fade 0.35s calc(0.75s + var(--i) * 0.12s) ease-in forwards;
   }
   .opening-curtain .alpaca {
-    left: calc(50% - 34 * var(--u));
-    top: calc(46% - 20 * var(--u));
-    transform: translateY(100vh);
+    --hidden: translateX(calc(-48 * var(--u)));
+    left: calc(50% - 28 * var(--u));
+    top: calc(48% - 20 * var(--u));
+    z-index: 2;
+    transform: var(--hidden);
+    transform-origin: 40% 60%;
     animation:
-      rise 0.42s 0.68s cubic-bezier(0.2, 0.9, 0.3, 1.12) forwards,
-      duck 0.26s 1.52s cubic-bezier(0.6, 0, 0.9, 0.5) forwards;
+      opening-peek 0.45s 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.15) forwards,
+      opening-nod 0.24s 1.55s ease-in-out,
+      opening-hide 0.2s 1.72s cubic-bezier(0.6, 0, 0.9, 0.5) forwards;
   }
-  @keyframes rise { to { transform: none; } }
-  @keyframes duck { from { transform: none; } to { transform: translateY(100vh); } }
-  .opening-curtain .eye {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: blink 0.17s 1.12s ease-in-out 2;
+  @keyframes opening-peek { to { transform: none; } }
+  @keyframes opening-nod { 50% { transform: rotate(-6deg); } }
+  @keyframes opening-hide {
+    from { transform: none; }
+    to { transform: var(--hidden); opacity: 0; }
   }
-  @keyframes blink { 40%, 60% { transform: scaleY(0.12); } }
+  .opening-curtain .eye { animation: opening-blink 0.16s 1.2s ease-in-out 2; }
 
-  /* Four tiles: each holds the whole scene and shows its own quarter (1px overlap hides the seams). */
+  /* Four panels: each holds the whole scene and shows its own quarter (1px overlap hides the seams). */
   .tile {
     position: absolute;
     inset: 0;
-    background: var(--folds) 0 0 / 50% 100%, var(--violet); /* three folds per tile */
+    background: var(--shade), var(--folds) 0 0 / 50% 100%, var(--violet);
     clip-path: inset(0 calc(75% - var(--i) * 25% - 1px) 0 calc(var(--i) * 25%));
     transform-origin: calc(12.5% + var(--i) * 25%) 50%;
-    animation: turn 0.6s calc(1.32s + var(--i) * 0.11s) cubic-bezier(0.5, 0, 0.75, 0.6) forwards;
+    animation: 0.55s var(--turn-at) cubic-bezier(0.55, 0, 0.75, 0.55) forwards;
   }
+  /* Mirror pairs, middle pair first. */
+  .tile-inner { --turn-at: 1.4s; --off: 12.5vw; }
+  .tile-outer { --turn-at: 1.5s; --off: 37.5vw; }
+  .tile-l { animation-name: opening-turn-l; }
+  .tile-r { animation-name: opening-turn-r; }
   .tile::after {
     content: '';
     position: absolute;
     inset: 0;
     background: #140846;
     opacity: 0;
-    animation: shade 0.6s calc(1.32s + var(--i) * 0.11s) ease-in forwards;
+    animation: opening-shade 0.55s var(--turn-at) ease-in forwards;
   }
-  @keyframes turn {
-    from { transform: perspective(1200px) rotateY(0deg); }
+  /* The panels share one vanishing point, so an off-centre panel is edge-on a little past 90 degrees:
+     by atan(distance from the centre / perspective). Stopping at 90 would leave a sliver that pops away. */
+  @keyframes opening-turn-l {
     99% { visibility: visible; }
-    to { transform: perspective(1200px) rotateY(90deg); visibility: hidden; }
+    to { transform: rotateY(90deg); transform: rotateY(calc(90deg + atan2(var(--off), 1100px))); visibility: hidden; }
   }
-  @keyframes shade { to { opacity: 0.55; } }
+  @keyframes opening-turn-r {
+    99% { visibility: visible; }
+    to { transform: rotateY(-90deg); transform: rotateY(calc(-90deg - atan2(var(--off), 1100px))); visibility: hidden; }
+  }
+  @keyframes opening-shade { to { opacity: 0.6; } }
+  /* Shows for a moment where the curtain will split. */
+  .seam {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    z-index: 4;
+    background: rgb(255 255 255 / 0.35);
+    opacity: 0;
+    animation:
+      opening-seam 0.15s 1.22s ease-out forwards,
+      opening-fade 0.1s 1.4s forwards;
+  }
+  @keyframes opening-seam { to { opacity: 1; } }
   .opening-tiles .alpaca {
     --step: calc(14 * var(--u));
     left: calc(50% - 50 * var(--u));
     top: calc(46% - 20 * var(--u));
+    transform-origin: 50% 100%;
     animation:
-      step-1 0.42s 0.2s ease-in-out forwards,
-      step-2 0.42s 0.72s ease-in-out forwards;
+      opening-step-1 0.4s 0.15s ease-in-out forwards,
+      opening-step-2 0.4s 0.65s ease-in-out forwards;
   }
-  /* A step: lift and lean forward, then settle. */
-  @keyframes step-1 {
-    50% { transform: translate(calc(0.55 * var(--step)), calc(-3 * var(--u))) rotate(3deg); }
+  /* A step: lift and lean forward, land with a small squash, settle. */
+  @keyframes opening-step-1 {
+    45% { transform: translate(calc(0.55 * var(--step)), calc(-3 * var(--u))) rotate(3deg); }
+    82% { transform: translateX(var(--step)) scaleY(0.97); }
     to { transform: translateX(var(--step)); }
   }
-  @keyframes step-2 {
+  @keyframes opening-step-2 {
     from { transform: translateX(var(--step)); }
-    50% { transform: translate(calc(1.55 * var(--step)), calc(-3 * var(--u))) rotate(3deg); }
+    45% { transform: translate(calc(1.55 * var(--step)), calc(-3 * var(--u))) rotate(3deg); }
+    82% { transform: translateX(calc(2 * var(--step))) scaleY(0.97); }
     to { transform: translateX(calc(2 * var(--step))); }
   }
-  .print {
+  .opening-tiles .eye { animation: opening-blink 0.16s 1.1s ease-in-out; }
+  .opening-tiles .print {
     width: calc(9 * var(--u));
     left: calc(50% - 23.5 * var(--u));
     top: 74%;
-    opacity: 0;
-    animation: stamp 0.2s 0.5s ease-out forwards;
+    animation: opening-stamp 0.18s 0.48s ease-out forwards;
   }
-  .print-2 { left: calc(50% - 9.5 * var(--u)); top: calc(74% + 9 * var(--u)); animation-delay: 1.02s; }
-  @keyframes stamp {
-    from { opacity: 0; transform: scale(1.35); }
-    to { opacity: 1; transform: none; }
+  .opening-tiles .print-2 {
+    left: calc(50% - 9.5 * var(--u));
+    top: calc(74% + 9 * var(--u));
+    animation-delay: 0.98s;
   }
 </style>
