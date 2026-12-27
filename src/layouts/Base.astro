@@ -39,6 +39,8 @@ interface Props {
   noindex?: boolean;
   /** Show the reading-progress line under the header (articles and blog posts). */
   readingProgress?: boolean;
+  /** Set on articles and blog posts: identifies the post, the same for all its languages (opening animation). */
+  postKey?: string;
   /** Paginated lists: site paths of the previous and next page. */
   prevHref?: string;
   nextHref?: string;
@@ -60,6 +62,7 @@ const {
   canonicalUrl,
   noindex = false,
   readingProgress = false,
+  postKey,
   prevHref,
   nextHref,
 } = Astro.props;
@@ -75,7 +78,7 @@ import Analytics from '../components/Analytics.astro';
 ---
 
 <!doctype html>
-<html lang={lang} data-lang={lang} data-langs={langs.join(' ')}>
+<html lang={lang} data-lang={lang} data-langs={langs.join(' ')} data-post={postKey}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -112,21 +115,35 @@ import Analytics from '../components/Analytics.astro';
           }
         }
       } catch {}
-      // Opening animation (Opening.astro): one of the two at random, on the first page of a visit.
-      // Skipped for reduced motion, background tabs and visitors coming from another page of this site.
-      // ?opening=curtain or ?opening=tiles replays one.
+      // Opening animation (Opening.astro).
+      // Full (one of two at random): the first page of a visit, at most once per local day.
+      // Short curtain: any other time an article or blog post is opened.
+      // Neither: back/forward, reload, #anchor links, a post already opened in this tab (in any language),
+      // background tabs, reduced motion.
+      // ?opening=curtain, ?opening=tiles or ?opening=short replays one.
       try {
-        var kinds = ['curtain', 'tiles'];
+        var html = document.documentElement;
         var forced = new URLSearchParams(location.search).get('opening');
-        var first = !sessionStorage.getItem('opening-seen') && document.referrer.indexOf(location.origin + '/') !== 0;
-        sessionStorage.setItem('opening-seen', '1');
-        if (
-          (first || kinds.indexOf(forced) >= 0) &&
-          document.visibilityState === 'visible' &&
-          !matchMedia('(prefers-reduced-motion: reduce)').matches
-        ) {
-          document.documentElement.dataset.opening =
-            kinds.indexOf(forced) >= 0 ? forced : kinds[Math.floor(Math.random() * 2)];
+        var post = html.dataset.post;
+        var seen = false;
+        if (post) {
+          seen = !!sessionStorage.getItem('opening-seen-' + post);
+          sessionStorage.setItem('opening-seen-' + post, '1');
+        }
+        var nav = performance.getEntriesByType('navigation')[0];
+        var fresh = (!nav || nav.type === 'navigate') && !location.hash && !seen;
+        var landed = document.referrer.indexOf(location.origin + '/') !== 0;
+        var now = new Date();
+        var today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].join('-');
+        if (document.visibilityState === 'visible' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          if (['curtain', 'tiles', 'short'].indexOf(forced) >= 0) {
+            html.dataset.opening = forced;
+          } else if (fresh && landed && localStorage.getItem('opening-full-day') !== today) {
+            localStorage.setItem('opening-full-day', today);
+            html.dataset.opening = Math.random() < 0.5 ? 'curtain' : 'tiles';
+          } else if (fresh && post) {
+            html.dataset.opening = 'short';
+          }
         }
       } catch {}
     </script>

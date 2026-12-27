@@ -1,11 +1,12 @@
 ---
-// Opening animations, one picked at random per visit (the pick happens in the head script of Base.astro,
-// which sets data-opening on <html> before first paint; without it nothing here is displayed).
+// Opening animations. The head script of Base.astro decides which one plays, if any, and sets data-opening on
+// <html> before first paint; without it nothing here is displayed.
 //   curtain: hoof prints walk to the seam of a stage curtain, the alpaca peeks out, blinks twice, nods and
 //            slips back, the drapes part and the valance lifts.
 //   tiles:   the alpaca takes two steps and blinks, then the curtain turns inwards as four vertical panels.
+//   short:   for opening a post: the same curtain without the alpaca, parting straight away.
 // Pure CSS motion; the script below only handles skipping and clean-up.
-// Replay one with ?opening=curtain or ?opening=tiles.
+// Replay one with ?opening=curtain, ?opening=tiles or ?opening=short.
 import { ALPACA_PATH, EYE } from '../lib/alpaca.mjs';
 
 // One print of the alpaca steps mark (Steps.astro), toes pointing right.
@@ -52,7 +53,7 @@ const seams = [25, 50, 75];
     var root = document.documentElement;
     var kind = root.dataset.opening;
     if (!kind) return;
-    var el = document.querySelector('.opening-' + kind);
+    var el = document.querySelector(kind === 'tiles' ? '.opening-tiles' : '.opening-curtain');
     var events = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
     var finished = false;
     function finish() {
@@ -74,6 +75,8 @@ const seams = [25, 50, 75];
       if (e.animationName === 'opening-settle' && main[0])
         main[0].style.transformOrigin = '50% ' + (innerHeight / 2 - main[0].offsetTop + scrollY) + 'px';
     });
+    // Left halfway and restored with the back button: don't resume.
+    addEventListener('pageshow', function (e) { if (e.persisted) finish(); });
     el.addEventListener('animationend', function (e) {
       if (e.animationName === 'opening-end') finish();
     });
@@ -96,9 +99,14 @@ const seams = [25, 50, 75];
     /* Hides the layer at the end even if the script never runs. */
     animation: opening-end 1ms var(--end) forwards;
   }
-  .opening-curtain { --end: 2.6s; --valance-at: 2.25s; }
-  .opening-tiles { --end: 2.3s; --valance-at: 1.95s; --u: min(1.2vh, 1.6vw); perspective: 1100px; }
+  .opening-curtain { --end: 2.6s; --part-at: 1.9s; --part-for: 0.7s; --valance-at: 2.25s; --valance-for: 0.3s; }
+  :global(html[data-opening='short']) .opening-curtain {
+    --end: 0.7s; --part-at: 0.1s; --part-for: 0.55s; --valance-at: 0.4s; --valance-for: 0.25s;
+  }
+  :global(html[data-opening='short']) .opening-curtain svg { display: none; }
+  .opening-tiles { --end: 2.3s; --valance-at: 1.95s; --valance-for: 0.3s; --u: min(1.2vh, 1.6vw); perspective: 1100px; }
   :global(html[data-opening='curtain']) .opening-curtain,
+  :global(html[data-opening='short']) .opening-curtain,
   :global(html[data-opening='tiles']) .opening-tiles { display: block; }
   .opening.is-skipped { opacity: 0; transition: opacity 0.2s ease-out; }
   @keyframes opening-end { to { visibility: hidden; } }
@@ -107,6 +115,7 @@ const seams = [25, 50, 75];
      its real size, so jumps to an #anchor land correctly. */
   :global(html[data-opening='curtain'] main) { animation: opening-settle 0.6s 1.95s cubic-bezier(0.2, 0.7, 0.2, 1); }
   :global(html[data-opening='tiles'] main) { animation: opening-settle 0.6s 1.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  :global(html[data-opening='short'] main) { animation: opening-settle 0.5s 0.15s cubic-bezier(0.2, 0.7, 0.2, 1); }
   @keyframes opening-settle { from { transform: scale(0.985); opacity: 0.4; } }
 
   @media (prefers-reduced-motion: reduce), print {
@@ -134,7 +143,7 @@ const seams = [25, 50, 75];
     background:
       radial-gradient(circle at 50% 0, var(--violet-deep) 17px, transparent 18px) 0 100% / 36px 18px repeat-x,
       linear-gradient(var(--violet-deep), var(--violet-deep)) 0 0 / 100% calc(100% - 18px) no-repeat;
-    animation: opening-lift 0.3s var(--valance-at) cubic-bezier(0.5, 0, 0.8, 0.4) forwards;
+    animation: opening-lift var(--valance-for) var(--valance-at) cubic-bezier(0.5, 0, 0.8, 0.4) forwards;
   }
   @keyframes opening-lift { to { transform: translateY(-105%); } }
 
@@ -146,7 +155,7 @@ const seams = [25, 50, 75];
     width: calc(50% + 1px);
     background: var(--shade), var(--folds), var(--violet);
     transform-origin: 50% 0;
-    animation: 0.7s 1.9s cubic-bezier(0.55, 0, 0.25, 1) forwards;
+    animation: var(--part-for) var(--part-at) forwards;
   }
   .drape-l { left: 0; z-index: 3; animation-name: opening-part-l; }
   .drape-r { right: 0; z-index: 1; animation-name: opening-part-r; }
@@ -161,13 +170,16 @@ const seams = [25, 50, 75];
     background: linear-gradient(90deg, transparent, rgb(20 8 70 / 0.35));
   }
   .drape-r::after { right: auto; left: 0; transform: scaleX(-1); }
-  /* The hem trails behind like heavy fabric. */
+  /* The hem trails behind like heavy fabric. Easing applies per keyframe, so the two halves of the curve are
+     matched at 45% to open in one sweep. */
   @keyframes opening-part-l {
-    45% { transform: translateX(-38%) skewX(5deg); }
+    from { transform: none; animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.7); }
+    45% { transform: translateX(-38%) skewX(5deg); animation-timing-function: cubic-bezier(0.3, 0.32, 0.3, 1); }
     to { transform: translateX(-103%); }
   }
   @keyframes opening-part-r {
-    45% { transform: translateX(38%) skewX(-5deg); }
+    from { transform: none; animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.7); }
+    45% { transform: translateX(38%) skewX(-5deg); animation-timing-function: cubic-bezier(0.3, 0.32, 0.3, 1); }
     to { transform: translateX(103%); }
   }
   .opening-curtain .print {

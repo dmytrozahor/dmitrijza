@@ -75,6 +75,7 @@ import Comments from '../components/Comments.astro';
   canonicalUrl={only ? `${pageUrl.href}?lang=${only}` : undefined}
   noindex={Boolean(only)}
   readingProgress
+  postKey={postUrl(post)}
   alternates={alternates}
   keywords={[...new Set([...(post.data.keywords ?? []), ...tags])]}
   geo={place && {
