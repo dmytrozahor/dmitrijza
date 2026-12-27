@@ -1248,11 +1248,11 @@ a:hover .arrow {
   color: var(--ch-muted);
   cursor: zoom-in;
 }
-.prose .chart-fig.zoomed {
-  cursor: default;
-}
 .chart-fig p {
   margin: 0;
+}
+.chart-fig .chart-png {
+  display: none;
 }
 .chart-head {
   padding: 12px 40px 0 0;
@@ -1482,6 +1482,9 @@ a:hover .arrow {
 }
 .zoom-stage .chart-fig {
   margin: 0;
+  font-family: var(--font-sans);
+  line-height: 1.45;
+  color: var(--ch-muted);
   padding: 20px 24px;
   max-height: 94vh;
   overflow: auto;

@@ -25,7 +25,7 @@ export default defineChart({
       Plot.text(last, { x: 'date', y: 'y', text: 'name', dx: 8, textAnchor: 'start', fill: color, fontWeight: 600 }),
       Plot.ruleX(data, Plot.pointerX({ x: 'date', stroke: c.axis })),
       Plot.dot(data, Plot.pointer({ x: 'date', y: 'y', r: 4, fill: color })),
-      Plot.tip(data, Plot.pointer({ x: 'date', y: 'y', stroke: c.axis, fill: c.text, title: (d) => `${d.name} · ${d.date.toISOString().slice(0, 10)} · ${fmt(d.y)}` })),
+      Plot.tip(data, Plot.pointer({ x: 'date', y: 'y', stroke: c.axis, title: (d) => `${d.name} · ${d.date.toISOString().slice(0, 10)} · ${fmt(d.y)}` })),
     ],
   }),
 });
