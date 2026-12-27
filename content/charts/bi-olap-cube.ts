@@ -89,8 +89,8 @@ export default defineChart({
   },
   plot: ({ Plot, width, narrow, v, lang }) => {
     const { front, rows, depth, cols, cells } = view(v, lang);
-    const size = narrow ? 52 : 76; // one cell of the whole cube
-    const [dx, dy] = narrow ? [16, -11] : [30, -20]; // one step back
+    const size = narrow ? 50 : 76; // one cell of the whole cube
+    const [dx, dy] = narrow ? [17, -15] : [30, -20]; // one step back
     const x0 = narrow ? 68 : (width - 3 * size - 3 * dx) / 2;
     const y0 = 14 - 3 * dy;
     const w = v.op === DRILL_DOWN ? (3 * size) / 4 : size;
