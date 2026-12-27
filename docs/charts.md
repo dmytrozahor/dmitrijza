@@ -49,6 +49,7 @@ export default defineChart({
 | Sliders | `controls`; the values arrive in `v` |
 | Click on the chart sets a slider | `pick: '<control name>'` |
 | Text that follows the sliders | `readout` |
+| Tick labels on a log axis | Labels other than 1 to 5 × a power of ten come out blank; set them with `Plot.axisX(values, { text })` |
 | Phone layout | `narrow` is true below 560 px: shorter labels, smaller left margin |
 | Translation | `i18n: { uk: { title, subtitle, source } }`; `lang` for labels inside the plot |
 | Enlarge on click, dark mode, PNG for Telegram Instant View | Nothing to do |
